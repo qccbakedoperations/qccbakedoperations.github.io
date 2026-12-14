@@ -923,6 +923,7 @@ var VCH_APP = (function () {
   var LS_OUTLET = 'vch_outlet';
   var SS_TOKEN = 'vch_token';
   var SS_USER = 'vch_user';
+  var SS_CORE = 'vch_core';
   var SS_SHARED_NAME = 'vch_shared_name';
   var QCC_SESSION = 'qcc_session';
   var QCC_SESSION_ENV = 'real';
@@ -1038,6 +1039,28 @@ var VCH_APP = (function () {
     Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
     return p;
   }
+  // Every real action goes through here: it sends the voucher token and the server checks it every time.
+  // The voucher token is fetched quietly the first time it is needed (no login step on open). When the QCC login is
+  // gone or ended, the person is sent to the QCC Apps page and the reply is marked handled:true.
+  function authApi(action, extra) {
+    return ensureToken().then(function (r) {
+      if (!r.ok) return r.res;
+      return api(action, withToken(extra));
+    });
+  }
+  var tokenPending = null;
+  function ensureToken() {
+    if (state.token) return Promise.resolve({ ok: true });
+    if (tokenPending) return tokenPending;
+    tokenPending = exchangeFromHub().then(function (r) {
+      tokenPending = null;
+      if (r.ok) return { ok: true };
+      if (r.kind === 'error') return { ok: false, res: { ok: false, error: r.msg || 'Could not sign in. Try again.' } };
+      sendBack(r);
+      return { ok: false, res: { ok: false, handled: true, error: '' } };
+    }, function () { tokenPending = null; return { ok: false, res: { ok: false, error: 'Could not sign in. Try again.' } }; });
+    return tokenPending;
+  }
   function withToken(extra) {
     var p = { token: state.token, deviceId: state.deviceId };
     Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
@@ -1050,7 +1073,7 @@ var VCH_APP = (function () {
     if (id !== 'screen-check') stopScan();
     SCREENS.forEach(function (s) { var n = $(s); if (n) n.classList.toggle('on', s === id); });
     var main = $('main'); if (main) main.scrollTop = 0;
-    var logged = !!(state.token && state.user);
+    var logged = !!state.user;
     var who = $('who');
     who.hidden = !logged;
     if (logged && state.user.shared) {
@@ -1110,24 +1133,20 @@ var VCH_APP = (function () {
   // Vouchers has no login screen. People log in on the QCC Apps page (the hub) and are sent back here (?next=vouchers).
   // This page trades the shared QCC login for a voucher session (the server asks Core), and sends the person to the
   // QCC Apps page when there is no good login or no voucher access.
-  function acceptLogin(res) {
+  // A voucher token arrived (the first action, or a renewal): keep it for this tab. The screen stays where it is.
+  function acceptToken(res, hubSession) {
+    var wasManager = !!(state.user && state.user.canManage);
     state.token = res.token;
     state.user = {
-      id: res.id,
-      name: res.name,
-      role: res.role,
-      canManage: !!res.canManage,
-      shared: VCH.isShared(res.shared),
-      apps: res.apps || [],
-      access: res.access || [],
-      expiresAt: res.expiresAt
+      id: res.id, name: res.name, role: res.role, canManage: !!res.canManage,
+      shared: VCH.isShared(res.shared), apps: res.apps || [], access: res.access || [], expiresAt: res.expiresAt
     };
     ssSet(SS_TOKEN, res.token);
     ssSet(SS_USER, JSON.stringify(state.user));
-    setText('e-gate', '');
-    setText('ok-gate', '');
-    showScreen('screen-check');
-    if (!state.configLoaded) loadConfig();
+    ssSet(SS_CORE, String((hubSession && hubSession.token) || ''));
+    // The server is the judge of who is a manager: if it differs from the stored login, follow the server.
+    if (wasManager && !state.user.canManage && currentScreen() === 'screen-manager') showScreen('screen-check');
+    else showScreen(currentScreen());
   }
 
   // Forget the voucher session of this tab (the shared QCC login stays).
@@ -1140,6 +1159,7 @@ var VCH_APP = (function () {
     state.lastList = null;
     ssSet(SS_TOKEN, '');
     ssSet(SS_USER, '');
+    ssSet(SS_CORE, '');
     ssSet(SS_SHARED_NAME, '');
     if ($('m-list')) $('m-list').innerHTML = '';
     setText('m-counts', '');
@@ -1195,7 +1215,7 @@ var VCH_APP = (function () {
     if (!hub.session) return Promise.resolve({ ok: false, kind: 'none', ended: hub.ended });
     return api('login', withDevice({ coreToken: String(hub.session.token), coreDeviceId: String(hub.session.deviceId) }))
       .then(function (res) {
-        if (res && res.ok) { acceptLogin(res); return { ok: true }; }
+        if (res && res.ok) { acceptToken(res, hub.session); return { ok: true }; }
         var reason = res && res.reason;
         if (reason === 'noaccess') return { ok: false, kind: 'noaccess' };
         if (reason === 'expired' || reason === 'inactive') {
@@ -1208,7 +1228,7 @@ var VCH_APP = (function () {
       .catch(function (err) { return { ok: false, kind: 'error', msg: shortErr(err) }; });
   }
 
-  // Page start (and "Try again"): use this tab's voucher session, or trade the shared QCC login for one.
+  // Page start: open straight on the check screen from the stored QCC login (made on the QCC Apps page). No server call.
   function startGate() {
     showScreen('screen-gate');
     if (mode !== 'standalone' || canGas()) {
@@ -1217,43 +1237,47 @@ var VCH_APP = (function () {
       return Promise.resolve(false);
     }
     var hub = readHubState();
-    if (!hub.session && !state.token) { sendBack({ kind: 'none', ended: hub.ended }); return Promise.resolve(false); }
-    gateMessage('Checking your login…', '');
-    var first = state.token
-      ? api('session', withToken()).then(function (res) {
-        if (res && res.ok) {
-          state.user = {
-            id: res.id, name: res.name, role: res.role, canManage: !!res.canManage,
-            shared: VCH.isShared(res.shared), apps: res.apps || [], access: res.access || [], expiresAt: res.expiresAt
-          };
-          ssSet(SS_USER, JSON.stringify(state.user));
-          showScreen('screen-check');
-          return true;
-        }
-        clearTabLogin();
-        return false;
-      }).catch(function () { clearTabLogin(); return false; })
-      : Promise.resolve(false);
-    return first.then(function (ok) {
-      if (ok) return true;
-      return exchangeFromHub().then(function (r) {
-        if (r.ok) return true;
-        sendBack(r);
-        return false;
-      });
-    });
+    if (!hub.session) {
+      if (state.token || state.user) clearTabLogin();
+      sendBack({ kind: 'none', ended: hub.ended });
+      return Promise.resolve(false);
+    }
+    // No server call here: the QCC Apps page already checked this login. Vouchers trusts the stored login (right kind,
+    // right version, not past its own expiry) and opens straight on the check screen. A voucher token (for this tab)
+    // is fetched quietly when the first real action needs it, and the server checks every action.
+    var hs = hub.session;
+    // A voucher token from an earlier login (different person or a newer login on the Apps page) is not reused.
+    if (state.token && (!state.user || state.user.id !== String(hs.id) || ssGet(SS_CORE) !== String(hs.token))) clearTabLogin();
+    if (!state.token) {
+      var shared = VCH.isShared(hs.shared);
+      if (!VCH.canUseVouchers({ role: hs.role, access: hs.access, apps: hs.apps, active: true })) {
+        sendBack({ kind: 'noaccess' });
+        return Promise.resolve(false);
+      }
+      state.user = {
+        id: String(hs.id), name: String(hs.name || ''), role: String(hs.role || ''),
+        canManage: !shared && VCH.isManagerRole(hs.role),
+        shared: shared, apps: VCH.normalizeList(hs.apps), access: VCH.normalizeList(hs.access), expiresAt: VCH.sessionExpiryMs(hs)
+      };
+    }
+    setText('e-gate', '');
+    setText('ok-gate', '');
+    showScreen('screen-check');
+    if (!state.configLoaded) loadConfig();
+    return Promise.resolve(true);
   }
 
   // The voucher session ended in the middle of work (timed out, or Core says the login ended).
   // Try the shared QCC login once more; if that is no good either, go to the QCC Apps page.
   function sessionEnded(res) {
+    if (res && res.handled) return true;
     if (res && res.reason === 'session') {
-      clearTabLogin();
-      showScreen('screen-gate');
-      gateMessage('Checking your login…', '');
-      exchangeFromHub().then(function (r) {
-        if (r.ok) { setText('e-check', 'Your voucher session was renewed. Please try that again.'); return; }
-        sendBack(r);
+      // Only the voucher token ended: drop it and trade the shared QCC login for a new one, in place (no login screen).
+      state.token = '';
+      ssSet(SS_TOKEN, '');
+      ensureToken().then(function (r) {
+        if (r.ok) { showScreen('screen-check'); setText('e-check', 'Your voucher session was renewed. Please try that again.'); }
+        else if (!r.res.handled) setText('e-check', r.res.error || 'Could not sign in. Try again.');
       });
       return true;
     }
@@ -1496,7 +1520,7 @@ var VCH_APP = (function () {
     state.busy = true;
     busy('btn-check', true, 'Checking…');
     var ready = state.configLoaded ? Promise.resolve() : loadConfig();
-    ready.then(function () { return api('lookup', withToken({ code: code })); })
+    ready.then(function () { return authApi('lookup', ({ code: code })); })
       .then(function (res) {
         if (sessionEnded(res)) return;
         if (!res || !res.ok) { setText('e-check', (res && res.error) || 'Could not check the voucher.'); return; }
@@ -1537,7 +1561,7 @@ var VCH_APP = (function () {
     busy('btn-confirm', true, 'Marking…');
     var payload = { code: state.current.code, outlet: outlet };
     if (isSharedUser()) payload.staffName = typedStaffName();
-    api('markUsed', withToken(payload))
+    authApi('markUsed', (payload))
       .then(function (res) {
         $('sel-outlet').disabled = false;
         if (sessionEnded(res)) return;
@@ -1597,11 +1621,11 @@ var VCH_APP = (function () {
 
   var searchTimer = null;
   function loadList() {
-    if (!state.token || !state.user || !state.user.canManage) return Promise.resolve();
+    if (!state.user || !state.user.canManage) return Promise.resolve();
     setText('e-list', '');
     busy('btn-refresh', true, 'Loading…');
     var mine = state.listSeq = (state.listSeq || 0) + 1;
-    return api('managerList', withToken({ search: $('in-search').value, status: $('sel-filter').value }))
+    return authApi('managerList', ({ search: $('in-search').value, status: $('sel-filter').value }))
       .then(function (res) {
         if (mine !== state.listSeq) return;
         if (sessionEnded(res)) return;
@@ -1734,7 +1758,7 @@ var VCH_APP = (function () {
       if (state.busy) return;
       state.busy = true;
       t.disabled = true;
-      api('managerMarkUsed', withToken({
+      authApi('managerMarkUsed', ({
         code: code,
         outlet: panel.querySelector('.m-outlet').value,
         usedAt: panel.querySelector('.m-when').value
@@ -1772,7 +1796,7 @@ var VCH_APP = (function () {
     if (expMs <= Date.now()) { setText('e-add', 'The expiry must be in the future.'); $('add-exp').classList.add('err'); return; }
     state.busy = true;
     busy('btn-add', true, 'Adding…');
-    api('managerAdd', withToken({
+    authApi('managerAdd', ({
       code: $('add-code').value,
       description: $('add-desc').value,
       expires: $('add-exp').value,
@@ -1832,7 +1856,7 @@ var VCH_APP = (function () {
     if (!String($('bulk-text').value || '').trim()) { setText('e-bulk', 'Paste the voucher codes first.'); return; }
     state.busy = true;
     busy('btn-bulk-preview', true, 'Checking…');
-    api('managerBulkPreview', withToken({
+    authApi('managerBulkPreview', ({
       text: $('bulk-text').value,
       defaultDescription: $('bulk-desc').value,
       defaultExpires: $('bulk-exp').value
@@ -1854,7 +1878,7 @@ var VCH_APP = (function () {
     }
     state.busy = true;
     busy('btn-bulk-save', true, 'Adding…');
-    api('managerBulkAdd', withToken({
+    authApi('managerBulkAdd', ({
       text: $('bulk-text').value,
       defaultDescription: $('bulk-desc').value,
       defaultExpires: $('bulk-exp').value,
@@ -1896,7 +1920,7 @@ var VCH_APP = (function () {
     state.busy = true;
     busy('btn-gen', true, 'Generating…');
     busy('btn-gen-yes', true, 'Creating…');
-    api('managerGenerate', withToken({
+    authApi('managerGenerate', ({
       count: parseInt($('gen-count').value, 10),
       prefix: $('gen-prefix').value,
       description: $('gen-desc').value,
@@ -2006,7 +2030,7 @@ var VCH_APP = (function () {
     $('btn-gate-retry').addEventListener('click', function () { startGate(); });
     // Logged out on the QCC Apps page (or another QCC app) in another tab: leave here too.
     window.addEventListener('storage', function (e) {
-      if (e.key !== QCC_SESSION || !state.token || mode !== 'standalone') return;
+      if (e.key !== QCC_SESSION || !state.user || mode !== 'standalone') return;
       if (!readHubState().session) { clearTabLogin(); goHub({}); }
     });
     $('tab-list').addEventListener('click', function () { switchTab('list'); loadList(); });
