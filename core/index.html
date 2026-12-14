@@ -1,0 +1,3661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>QCC Core</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e2a5a">
+<style>
+:root {
+  --bg: #eef0f6;
+  --card: #ffffff;
+  --ink: #1c2330;
+  --muted: #5c6b7a;
+  --line: #d5dde6;
+  --header: #1e2a5a;
+  --header-ink: #f8fafc;
+  --accent: #3341a8;
+  --accent-press: #27338a;
+  --pay: #15803d;
+  --pay-press: #116c34;
+  --danger: #d33;
+  --danger-bg: #fff4f4;
+  --warn: #b45309;
+  --pending: #c2410c;
+  --shadow: 0 1px 3px rgba(16, 24, 40, .12);
+  --radius: 10px;
+  --tap: 56px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+button, input, select, textarea { font: inherit; }
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  min-height: var(--tap);
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+button:disabled { opacity: .45; cursor: default; }
+input, select, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+}
+textarea { min-height: 72px; resize: vertical; }
+label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+.etext { color: var(--danger); font-size: 13px; margin-top: 4px; min-height: 0; }
+.oktext { color: #15803d; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.hint { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.err { border-color: var(--danger) !important; background: var(--danger-bg); }
+
+#app { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.screen { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.screen.on { display: flex; }
+
+.topbar {
+  flex: 0 0 auto;
+  background: var(--header);
+  color: var(--header-ink);
+  font-size: 14px;
+}
+.topbar-main {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+.idbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  padding: 6px 12px;
+  background: #eef0fb;
+  color: #1c2330;
+  border-bottom: 2px solid #6677dd;
+  font-size: 15px;
+}
+.id-item { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.id-item i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: #2a3680;
+  margin-right: 6px;
+}
+.id-item b { font-size: 16px; }
+.idmuted { font-weight: 400; color: #78716c; }
+.idclock { margin-left: auto; }
+.topbar .brand { font-weight: 800; letter-spacing: .06em; }
+.topbar .meta { color: #c7d0ff; }
+.topbar .spacer { flex: 1; }
+.topbar button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  background: #2a3680;
+  color: #fff;
+}
+.topbar button.ghost { background: transparent; color: #dfe4ff; }
+.pending-pill {
+  background: #7c2d12;
+  color: #ffedd5;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.pending-pill.ok { background: #14532d; color: #dcfce7; }
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #22c55e; display: inline-block; margin-right: 6px;
+}
+.dot.off { background: #f97316; }
+
+.banner {
+  display: none;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.banner.on { display: block; }
+.banner.info { background: #ecfdf5; color: #065f46; }
+.banner.warn { background: #fff7ed; color: #9a3412; }
+.banner.bad { background: #fef2f2; color: #b91c1c; }
+
+.center-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow: auto;
+  gap: 12px;
+}
+.login-wrap { justify-content: flex-start; padding-top: 12px; }
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  width: 100%;
+  max-width: 480px;
+}
+.card h1 { margin: 0 0 8px; font-size: 24px; text-align: center; }
+.card .actions, .actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.row-actions { flex-direction: row; }
+.row-actions button { flex: 1; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:active { background: var(--accent-press); }
+.btn-in { background: var(--pay); color: #fff; font-size: 20px; min-height: 64px; }
+.btn-in:active { background: var(--pay-press); }
+.btn-out { background: var(--pending); color: #fff; font-size: 20px; min-height: 64px; }
+.btn-out:active { background: #9a3412; }
+.btn-secondary { background: #d9dee6; color: var(--ink); }
+.btn-danger { background: #fee2e2; color: #991b1b; }
+.linkish {
+  background: none; min-height: 36px; color: var(--accent);
+  font-weight: 700; padding: 0; font-size: 14px;
+}
+.linkish.subtle { color: var(--muted); }
+.login-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 14px; }
+
+.pin-dots { display: flex; justify-content: center; gap: 12px; margin: 16px 0; }
+.pin-dots[data-step="pin"], .pin-dots[data-step="new"], .pin-dots[data-step="new2"] { gap: 10px; }
+.login-who { text-align: center; font-weight: 800; margin: 4px 0 0; color: var(--header); }
+.login-who[hidden] { display: none !important; }
+.pin-reset-row { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
+.pin-reset-row[hidden] { display: none !important; }
+#btn-login-back[hidden], #btn-pin-reset[hidden] { display: none !important; }
+.pin-dots span {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid #94a3b8; background: transparent;
+}
+.pin-dots span.on { background: var(--header); border-color: var(--header); }
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.keypad button {
+  min-height: 68px;
+  font-size: 24px;
+  background: #f1f5f9;
+  color: var(--ink);
+}
+.keypad button:active { background: #dbe4ee; }
+
+.whatsnew { max-width: 420px; }
+.whatsnew[hidden] { display: none !important; }
+.whatsnew h2 { margin: 0 0 10px; font-size: 18px; }
+.whatsnew-list { font-size: 14px; line-height: 1.45; }
+.whatsnew-ver { margin: 0 0 12px; }
+.whatsnew-ver h3 { margin: 0 0 6px; font-size: 15px; }
+.whatsnew-ver ul { margin: 0; padding-left: 18px; }
+.whatsnew-ver li { margin: 0 0 6px; }
+
+.page-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.page-head h1 { margin: 0; font-size: 22px; }
+.desktop-page { max-width: 1100px; margin: 0 auto; width: 100%; }
+
+.form-card { max-width: 560px; }
+.onpage-confirm {
+  margin-top: 12px;
+  padding: 14px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 10px;
+}
+.onpage-confirm[hidden] { display: none !important; }
+.onpage-confirm p { margin: 0 0 10px; }
+.onpage-confirm .actions { margin-top: 8px; }
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.filter-row label { margin: 0; font-size: 12px; }
+.filter-row .field { flex: 1 1 140px; min-width: 120px; }
+.filter-row input, .filter-row select { min-height: 44px; }
+
+.table-wrap { overflow: auto; background: #fff; border-radius: 12px; box-shadow: var(--shadow); }
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+table.data th, table.data td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+table.data th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: #f8fafc; position: sticky; top: 0; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data tr.low td { background: #fff7ed; }
+table.data tr.neg td { background: #fef2f2; }
+table.data .dir-in { color: #15803d; font-weight: 700; }
+table.data .dir-out { color: #c2410c; font-weight: 700; }
+.empty { padding: 24px; color: var(--muted); text-align: center; }
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.check-row input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; flex: 0 0 auto; }
+table.data tr.row-link { cursor: pointer; }
+table.data tr.row-link:hover td { background: #eef0fb; }
+table.data tr.inactive td { color: var(--muted); }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+@media (min-width: 800px) {
+  .page-wrap { padding: 22px 24px; }
+}
+
+/* ---- QCC Core additions ---- */
+.menu-wrap { max-width: 560px; margin: 0 auto; width: 100%; }
+.menu-wrap h1 { margin: 4px 0 6px; font-size: 24px; }
+.menu-group {
+  margin: 22px 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.menu-list button.menu-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+  min-height: 60px;
+  font-weight: 400;
+}
+.menu-list button.menu-row:last-child { border-bottom: 0; }
+.menu-list button.menu-row:active { background: #eef0fb; }
+.menu-list button.menu-row b { font-size: 17px; }
+.menu-list button.menu-row span { font-size: 13px; color: var(--muted); }
+
+/* Lists are wide; a form is centred at about 560px. */
+.page-wrap.form-open {
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+.form-card h2 { margin: 0 0 8px; font-size: 20px; text-align: left; }
+.form-card[hidden], [hidden] { display: none !important; }
+.form-card { max-width: 560px; margin: 0 auto; }
+#users-list-actions, #outlets-list-actions, #kitchens-list-actions { max-width: 260px; margin: 0 0 12px; }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.check-row input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; flex: 0 0 auto; }
+.check-grid { margin-top: 2px; }
+.check-grid .check-row { font-weight: 400; margin-top: 4px; min-height: 36px; }
+.check-title { margin: 10px 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+table.data tr.row-link { cursor: pointer; }
+table.data tr.row-link:hover td { background: #eef0fb; }
+table.data tr.inactive td { color: var(--muted); }
+table.data tr.locked td { color: #475569; }
+table.data td.mono, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+table.data td.pick-cell { min-width: 190px; }
+table.data td.pick-cell select { min-height: 40px; padding: 4px 8px; }
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+}
+.badge.warn { background: #fef3c7; color: #92400e; }
+.page-head .btn-secondary { min-width: 84px; }
+@media (min-width: 800px) {
+  .menu-list button.menu-row { flex-direction: row; align-items: baseline; gap: 12px; }
+  .menu-list button.menu-row b { min-width: 170px; }
+}
+
+</style>
+</head>
+<body>
+<div id="banner" class="banner"></div>
+<div id="app">
+
+  <section id="screen-login" class="screen">
+    <div class="topbar" id="topbar-login"></div>
+    <div class="center-wrap login-wrap">
+      <div class="card" style="max-width:420px">
+        <h1 id="login-title">QCC Core</h1>
+        <p class="hint" id="login-prompt" style="text-align:center;margin-top:0">Manager or Superadmin: enter your 5-digit employee ID</p>
+        <div id="setup-url-wrap" style="display:none">
+          <label for="setup-url">Google Sheet link (Apps Script web app URL)</label>
+          <input id="setup-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+          <p class="hint">Only change this if the sheet link has moved.</p>
+          <div class="etext" id="e-setup-url"></div>
+        </div>
+        <p class="login-who" id="login-who" hidden></p>
+        <div class="pin-dots" id="pin-dots" aria-label="Employee ID">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="oktext" id="ok-login" style="text-align:center;min-height:0"></p>
+        <div class="etext" id="e-login" style="text-align:center;min-height:18px;font-weight:700"></div>
+        <div class="keypad" id="pin-pad">
+          <button type="button" data-act="pin" data-k="1">1</button>
+          <button type="button" data-act="pin" data-k="2">2</button>
+          <button type="button" data-act="pin" data-k="3">3</button>
+          <button type="button" data-act="pin" data-k="4">4</button>
+          <button type="button" data-act="pin" data-k="5">5</button>
+          <button type="button" data-act="pin" data-k="6">6</button>
+          <button type="button" data-act="pin" data-k="7">7</button>
+          <button type="button" data-act="pin" data-k="8">8</button>
+          <button type="button" data-act="pin" data-k="9">9</button>
+          <button type="button" data-act="pin-clear">C</button>
+          <button type="button" data-act="pin" data-k="0">0</button>
+          <button type="button" data-act="pin-del">←</button>
+        </div>
+        <div class="login-foot">
+          <button type="button" class="linkish subtle" data-act="login-back" id="btn-login-back" hidden>&larr; Use a different ID</button>
+          <button type="button" class="linkish subtle" data-act="whatsnew-open" id="btn-whatsnew">What&rsquo;s new</button>
+        </div>
+      </div>
+      <div class="card whatsnew" id="whatsnew" hidden aria-live="polite">
+        <h2>What&rsquo;s new in this version</h2>
+        <div class="whatsnew-list" id="whatsnew-list"></div>
+        <button type="button" class="btn-primary" data-act="whatsnew-ok" id="btn-whatsnew-ok">Got it</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-home" class="screen">
+    <div class="topbar" id="topbar-home"></div>
+    <div class="page-wrap">
+      <div class="menu-wrap">
+        <h1 id="home-title">QCC Core</h1>
+        <p class="hint">The shared list of people, places and roles. POS, kitchen and HR do not read it yet.</p>
+        <p class="etext" id="e-home"></p>
+        <h2 class="menu-group">Management</h2>
+        <div class="menu-list" id="menu-management">
+          <button type="button" class="menu-row" data-act="open-users" id="menu-users"><b>Users</b><span>Add staff and edit who works where</span></button>
+          <button type="button" class="menu-row" data-act="open-roles" id="menu-roles"><b>Role assignments</b><span>Give each person a role</span></button>
+          <button type="button" class="menu-row" data-act="open-outlets" id="menu-outlets"><b>Outlets</b><span>Region, Supplied by kitchen and sales spreadsheet ID</span></button>
+          <button type="button" class="menu-row" data-act="open-kitchens" id="menu-kitchens"><b>Central kitchens</b><span>The kitchens and the regions they supply</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-users" class="screen">
+    <div class="topbar" id="topbar-users"></div>
+    <div class="page-wrap desktop-page" id="users-page">
+      <div class="page-head">
+        <h1 id="users-title">Users</h1>
+        <button type="button" class="btn-secondary" data-act="back-home" id="btn-users-back">Back</button>
+      </div>
+      <p class="hint" id="users-hint">One 5-digit ID per person, given in order. Role is system access. Job title is the title from the employee list and does not change what they can do. A person who leaves is set to Left and keeps the ID. Nobody is deleted.</p>
+      <p class="etext" id="e-users"></p>
+      <p class="oktext" id="ok-users"></p>
+
+      <div id="users-list-view">
+        <div class="filter-row" id="users-filters"></div>
+        <div class="actions" id="users-list-actions">
+          <button type="button" class="btn-primary" data-act="user-new" id="btn-user-new">New user</button>
+        </div>
+        <div id="users-table" class="table-wrap"></div>
+      </div>
+
+      <form class="card form-card" id="form-user" autocomplete="off" hidden>
+        <h2 id="user-form-title">New user</h2>
+        <label for="user-id">ID</label>
+        <input id="user-id" type="text" disabled>
+        <p class="hint" id="user-id-hint">The next free ID. It is given in order and cannot be changed.</p>
+        <label for="user-name">Name</label>
+        <input id="user-name" type="text" maxlength="80" autocomplete="off">
+        <div class="etext" id="e-user-name"></div>
+        <label class="check-row" id="user-dup-row" for="user-dup" hidden>
+          <input id="user-dup" type="checkbox">
+          Different person (same name as someone else)
+        </label>
+        <label for="user-role">Role (system access)</label>
+        <select id="user-role"></select>
+        <p class="hint" id="user-role-hint"></p>
+        <div class="etext" id="e-user-role"></div>
+        <label for="user-job-title">Job title</label>
+        <input id="user-job-title" type="text" maxlength="80" autocomplete="off">
+        <p class="hint" id="user-job-title-hint">As on the employee list. This does not change what they can do in the system.</p>
+        <div class="etext" id="e-user-jobTitle"></div>
+        <label id="user-access-label">App access (extra)</label>
+        <div id="user-access" class="check-grid"></div>
+        <p class="hint" id="user-access-hint">Extra apps this person can open on top of their role. Tick Voucher verifier to let them check and mark vouchers. This does not change their role.</p>
+        <div class="etext" id="e-user-access"></div>
+        <label id="user-wp-label">Works at</label>
+        <div id="user-workplaces" class="check-grid"></div>
+        <div class="etext" id="e-user-workplaces"></div>
+        <label class="check-row" id="user-shared-row" for="user-shared">
+          <input id="user-shared" type="checkbox">
+          Shared ID (staff type their own name when using it)
+        </label>
+        <p class="hint" id="user-shared-hint">Use this for a till or region ID that several staff share. Staff type their own name in the app when they record something. A Shared ID cannot be a Manager or Superadmin.</p>
+        <div class="etext" id="e-user-shared"></div>
+        <label class="check-row" id="user-active-row" for="user-active">
+          <input id="user-active" type="checkbox" checked>
+          Active (untick when the person has left)
+        </label>
+        <div class="etext" id="e-user-active"></div>
+        <div id="user-pin-row" class="pin-reset-row" hidden>
+          <label>PIN</label>
+          <p class="hint" id="user-pin-hint"></p>
+          <button type="button" class="btn-secondary" data-act="pin-reset-ask" id="btn-pin-reset">Reset PIN to 000000</button>
+          <div class="onpage-confirm" id="pin-reset-confirm" hidden>
+            <p id="pin-reset-q"></p>
+            <div class="actions row-actions">
+              <button type="button" class="btn-primary" data-act="pin-reset-yes" id="btn-pin-reset-yes">Yes, reset PIN</button>
+              <button type="button" class="btn-secondary" data-act="pin-reset-no" id="btn-pin-reset-no">Cancel</button>
+            </div>
+          </div>
+          <div class="etext" id="e-user-pin"></div>
+          <p class="oktext" id="ok-user-pin"></p>
+        </div>
+        <div class="etext" id="e-user-form"></div>
+        <p class="oktext" id="ok-user-form"></p>
+        <div class="actions row-actions">
+          <button type="button" class="btn-primary" data-act="user-save" id="btn-user-save">Save</button>
+          <button type="button" class="btn-secondary" data-act="user-cancel" id="btn-user-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="screen-roles" class="screen">
+    <div class="topbar" id="topbar-roles"></div>
+    <div class="page-wrap desktop-page" id="roles-page">
+      <div class="page-head">
+        <h1>Role assignments</h1>
+        <button type="button" class="btn-secondary" data-act="back-home" id="btn-roles-back">Back</button>
+      </div>
+      <p class="hint" id="roles-hint">Pick a new role for a person, then confirm. A Manager can set the four roles below Manager. Only a Superadmin can make or change a Manager or Superadmin.</p>
+      <p class="etext" id="e-roles"></p>
+      <p class="oktext" id="ok-roles"></p>
+      <div id="roles-confirm" class="onpage-confirm" hidden></div>
+      <div class="filter-row" id="roles-filters"></div>
+      <div id="roles-table" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <section id="screen-outlets" class="screen">
+    <div class="topbar" id="topbar-outlets"></div>
+    <div class="page-wrap desktop-page" id="outlets-page">
+      <div class="page-head">
+        <h1 id="outlets-title">Outlets</h1>
+        <button type="button" class="btn-secondary" data-act="back-home" id="btn-outlets-back">Back</button>
+      </div>
+      <p class="hint" id="outlets-hint">Each outlet is supplied by one central kitchen. A region marked Check still needs to be confirmed.</p>
+      <p class="etext" id="e-outlets"></p>
+      <p class="oktext" id="ok-outlets"></p>
+
+      <div id="outlets-list-view">
+        <div class="actions" id="outlets-list-actions">
+          <button type="button" class="btn-primary" data-act="outlet-new" id="btn-outlet-new">New outlet</button>
+        </div>
+        <div id="outlets-table" class="table-wrap"></div>
+      </div>
+
+      <form class="card form-card" id="form-outlet" autocomplete="off" hidden>
+        <h2 id="outlet-form-title">New outlet</h2>
+        <label for="outlet-name">Outlet name</label>
+        <input id="outlet-name" type="text" maxlength="60" autocomplete="off">
+        <p class="hint" id="outlet-name-hint">The name cannot be changed later, because people refer to it.</p>
+        <div class="etext" id="e-outlet-name"></div>
+        <label for="outlet-region">Region</label>
+        <select id="outlet-region"></select>
+        <div class="etext" id="e-outlet-region"></div>
+        <label for="outlet-supplied">Supplied by</label>
+        <select id="outlet-supplied"></select>
+        <p class="hint" id="outlet-supplied-hint"></p>
+        <div class="etext" id="e-outlet-suppliedBy"></div>
+        <label for="outlet-sheet">Sales spreadsheet ID</label>
+        <input id="outlet-sheet" type="text" maxlength="200" placeholder="Leave blank for now" autocomplete="off" spellcheck="false">
+        <p class="hint">Filled in later, when this outlet gets its own sales spreadsheet. You can paste the sheet link.</p>
+        <div class="etext" id="e-outlet-salesSheetId"></div>
+        <label for="outlet-address">Address (optional)</label>
+        <input id="outlet-address" type="text" maxlength="200" autocomplete="off">
+        <div class="etext" id="e-outlet-address"></div>
+        <label for="outlet-contact">Contact no. (optional)</label>
+        <input id="outlet-contact" type="text" maxlength="40" inputmode="tel" autocomplete="off">
+        <div class="etext" id="e-outlet-contact"></div>
+        <p class="hint" id="outlet-old-name" hidden></p>
+        <label for="outlet-note">Note (optional)</label>
+        <input id="outlet-note" type="text" maxlength="120" autocomplete="off">
+        <div class="etext" id="e-outlet-note"></div>
+        <label class="check-row" for="outlet-active">
+          <input id="outlet-active" type="checkbox" checked>
+          Active
+        </label>
+        <div class="etext" id="e-outlet-form"></div>
+        <p class="oktext" id="ok-outlet-form"></p>
+        <div class="actions row-actions">
+          <button type="button" class="btn-primary" data-act="outlet-save" id="btn-outlet-save">Save</button>
+          <button type="button" class="btn-secondary" data-act="outlet-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="screen-kitchens" class="screen">
+    <div class="topbar" id="topbar-kitchens"></div>
+    <div class="page-wrap desktop-page" id="kitchens-page">
+      <div class="page-head">
+        <h1 id="kitchens-title">Central kitchens</h1>
+        <button type="button" class="btn-secondary" data-act="back-home" id="btn-kitchens-back">Back</button>
+      </div>
+      <p class="hint" id="kitchens-hint">An outlet can only be supplied by a kitchen that supplies its region. People who work at a kitchen also work at that kitchen's sales outlet, if one is set.</p>
+      <p class="etext" id="e-kitchens"></p>
+      <p class="oktext" id="ok-kitchens"></p>
+
+      <div id="kitchens-list-view">
+        <div class="actions" id="kitchens-list-actions">
+          <button type="button" class="btn-primary" data-act="kitchen-new" id="btn-kitchen-new">New central kitchen</button>
+        </div>
+        <div id="kitchens-table" class="table-wrap"></div>
+      </div>
+
+      <form class="card form-card" id="form-kitchen" autocomplete="off" hidden>
+        <h2 id="kitchen-form-title">New central kitchen</h2>
+        <label for="kitchen-name">Kitchen name</label>
+        <input id="kitchen-name" type="text" maxlength="60" autocomplete="off">
+        <p class="hint" id="kitchen-name-hint">The name cannot be changed later, because people and outlets refer to it.</p>
+        <div class="etext" id="e-kitchen-name"></div>
+        <label>Supplies these regions</label>
+        <div id="kitchen-supplies" class="check-grid"></div>
+        <div class="etext" id="e-kitchen-supplies"></div>
+        <label for="kitchen-sales-outlet">Sales outlet (optional)</label>
+        <select id="kitchen-sales-outlet"></select>
+        <p class="hint" id="kitchen-sales-outlet-hint">People who work at this kitchen also work at this sales area. This does not change their role.</p>
+        <div class="etext" id="e-kitchen-salesOutlet"></div>
+        <label for="kitchen-note">Note (optional)</label>
+        <input id="kitchen-note" type="text" maxlength="120" autocomplete="off">
+        <div class="etext" id="e-kitchen-note"></div>
+        <label class="check-row" for="kitchen-active">
+          <input id="kitchen-active" type="checkbox" checked>
+          Active
+        </label>
+        <div class="etext" id="e-kitchen-active"></div>
+        <div class="etext" id="e-kitchen-form"></div>
+        <p class="oktext" id="ok-kitchen-form"></p>
+        <div class="actions row-actions">
+          <button type="button" class="btn-primary" data-act="kitchen-save" id="btn-kitchen-save">Save</button>
+          <button type="button" class="btn-secondary" data-act="kitchen-cancel">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/**
+ * QCC Core shared logic: people, places (outlets and central kitchens), roles.
+ * Plain ES5, no module system.
+ * Used by the Apps Script backend, the web app, and Node tests.
+ * Attaches a QCC object to the global scope (this / window / global).
+ */
+var QCC = (function () {
+  var ID_LENGTH = 5;
+  var ID_MAX = 99999;
+  var FIRST_NEW_ID = 4; // 00000 to 00003 are reserved for the four founders and managers.
+  var TZ_OFFSET_MINUTES = 480; // Asia/Kuching / Kuala Lumpur (UTC+8)
+  var TZ_NAME = 'Asia/Kuching';
+  var LOGIN_MAX_FAILS = 5;
+  var LOGIN_LOCK_MS = 5 * 60 * 1000;
+  var ID_LOCK_FAILS = 10; // wrong PINs for one ID (from any device) before that ID is paused
+  var PIN_LENGTH = 6;
+  var DEFAULT_PIN = '000000';
+  var SESSION_HOURS = 12;
+  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxQUw9BD_jSmG05yiZOvmHrknQkf_J4_GRNAdpzFObQS4Wnz46HPVMzefnl2mCnUVY/exec';
+  var ACTIVE = 'Active';
+  var LEFT = 'Left';
+  var INACTIVE = 'Inactive';
+  var INACTIVE_MESSAGE = 'This ID is no longer active. Please see your manager.';
+  var ALL_WORD = 'All';
+
+  /* ---------------- roles ---------------- */
+  var ROLE_SERVICE_CREW = 'Service crew';
+  var ROLE_SUPERVISOR = 'Supervisor';
+  var ROLE_STOREKEEPER = 'Storekeeper';
+  var ROLE_KITCHEN_CREW = 'Kitchen crew';
+  var ROLE_MANAGER = 'Manager';
+  var ROLE_SUPERADMIN = 'Superadmin';
+  var ROLES = [ROLE_SERVICE_CREW, ROLE_SUPERVISOR, ROLE_STOREKEEPER, ROLE_KITCHEN_CREW, ROLE_MANAGER, ROLE_SUPERADMIN];
+  var BELOW_MANAGER_ROLES = [ROLE_SERVICE_CREW, ROLE_SUPERVISOR, ROLE_STOREKEEPER, ROLE_KITCHEN_CREW];
+  var ROLE_INFO = [
+    { role: ROLE_SERVICE_CREW, setBy: 'Manager or Superadmin', description: 'Sells and works at an outlet.' },
+    { role: ROLE_SUPERVISOR, setBy: 'Manager or Superadmin', description: 'Runs an outlet or a kitchen shift.' },
+    { role: ROLE_STOREKEEPER, setBy: 'Manager or Superadmin', description: 'Records kitchen stock.' },
+    { role: ROLE_KITCHEN_CREW, setBy: 'Manager or Superadmin', description: 'Works in a central kitchen.' },
+    { role: ROLE_MANAGER, setBy: 'Superadmin only', description: 'Manages people, places and items. Admin and Manager are combined.' },
+    { role: ROLE_SUPERADMIN, setBy: 'Superadmin only', description: 'Everything, at every site. Cannot be removed by a Manager.' }
+  ];
+
+  /* ---------------- app access ---------------- */
+  // Extra per-person access, kept in the People sheet column "App access" (comma separated).
+  // To add a new extra access later: add its name to ACCESSES, then use it as the "access" of an APP_RULES entry.
+  var ACCESS_VOUCHER_VERIFIER = 'Voucher verifier';
+  var ACCESSES = [ACCESS_VOUCHER_VERIFIER];
+
+  // WHICH APPS CAN A PERSON OPEN? One obvious place to change it.
+  // A person (active only) can open an app if their Role is in "roles",
+  // or they have the extra access named in "access" (blank = roles only).
+  // The order here is the order of the "apps" list returned by checkLogin.
+  var APP_RULES = [
+    { key: 'pos', label: 'POS', roles: [ROLE_SERVICE_CREW, ROLE_SUPERVISOR, ROLE_MANAGER, ROLE_SUPERADMIN], access: '' },
+    { key: 'kitchen', label: 'Kitchen', roles: [ROLE_KITCHEN_CREW, ROLE_STOREKEEPER, ROLE_SUPERVISOR, ROLE_MANAGER, ROLE_SUPERADMIN], access: '' },
+    { key: 'vouchers', label: 'Vouchers', roles: [ROLE_MANAGER, ROLE_SUPERADMIN], access: ACCESS_VOUCHER_VERIFIER },
+    { key: 'core', label: 'Core staff list', roles: [ROLE_MANAGER, ROLE_SUPERADMIN], access: '' }
+  ];
+
+  // Seed only: who gets an extra access when the sheet is first filled (a TEST example for Keith to confirm).
+  var SEED_ACCESS = { '00010': [ACCESS_VOUCHER_VERIFIER] };
+
+  /* ---------------- places ---------------- */
+  var REGION_SABAH = 'Sabah';
+  var REGION_LABUAN = 'Labuan';
+  var REGION_WEST = 'West Malaysia';
+  var REGION_CHECK = 'Check';
+  var REGIONS = [REGION_SABAH, REGION_LABUAN, REGION_WEST];
+  var OUTLET_REGION_CHOICES = [REGION_SABAH, REGION_LABUAN, REGION_WEST, REGION_CHECK];
+  var KITCHEN_INANAM = 'Inanam Central Kitchen';
+  var KITCHEN_SEMENYIH = 'Semenyih Central Kitchen';
+  var MAX_NAME_LEN = 80;
+  var MAX_JOB_TITLE_LEN = 80;
+  var MAX_PLACE_LEN = 60;
+  var MAX_NOTE_LEN = 120;
+  var MAX_ADDRESS_LEN = 200;
+  var MAX_CONTACT_LEN = 40;
+
+  var OUTLET_LAB_INANAM = 'QCC Baked Lab Inanam';
+  var OUTLET_LAB_SEMENYIH = 'QCC Baked Lab Semenyih';
+  var OUTLET_CENTERPOINT_GF = 'QCC Baked Centerpoint Ground Floor';
+  var OUTLET_CENTERPOINT_1F = 'QCC Baked Centerpoint First Floor';
+
+  var DEFAULT_KITCHENS = [
+    { name: KITCHEN_INANAM, supplies: [REGION_SABAH, REGION_LABUAN], active: true, salesOutlet: OUTLET_LAB_INANAM, note: 'Same building as QCC Baked Lab Inanam. People who work here also work at the Lab Inanam sales area.' },
+    { name: KITCHEN_SEMENYIH, supplies: [REGION_WEST], active: true, salesOutlet: OUTLET_LAB_SEMENYIH, note: 'Same building as QCC Baked Lab Semenyih. People who work here also work at the Lab Semenyih sales area.' }
+  ];
+
+  // Keith's 13 real outlets (2 Dec 2026; Centerpoint is two floors), plus EG Mall Penampang
+  // (upcoming, inactive) and Test PC (POS test device, inactive, region Check).
+  // Address and contact are optional. Phone numbers are stored as text so a leading 0 is kept.
+  var DEFAULT_OUTLETS = [
+    { name: 'QCC Baked Melawati Mall', region: REGION_WEST, suppliedBy: KITCHEN_SEMENYIH, active: true, salesSheetId: '', address: 'LG 13-LG 35, Melawati Mall, 355 Jalan Bandar Melawati, Pusat Bandar Melawati, 53100 Kuala Lumpur', contact: '016-8314789', oldPosName: '', note: '' },
+    { name: 'QCC Baked IOI City Mall', region: REGION_WEST, suppliedBy: KITCHEN_SEMENYIH, active: true, salesSheetId: '', address: 'S-K08, Level 2, IOI City Mall, Lebuh IRC, IOI Resort City, 62502 Putrajaya', contact: '018-7724789', oldPosName: '', note: '' },
+    { name: 'QCC Baked AEON Nilai', region: REGION_WEST, suppliedBy: KITCHEN_SEMENYIH, active: true, salesSheetId: '', address: 'Lot KF15, AEON Mall Nilai, No. 2, Persiaran PST Bandar Putra Point, Putra Nilai, 71800 Nilai, Negeri Sembilan', contact: '018-2214789', oldPosName: '', note: '' },
+    { name: 'QCC Baked iCity', region: REGION_WEST, suppliedBy: KITCHEN_SEMENYIH, active: true, salesSheetId: '', address: 'LG-K11, Central i-City, No. 1, i-City, Persiaran Multimedia, Seksyen 7, Shah Alam, 40000 Selangor', contact: '018-2224789', oldPosName: '', note: '' },
+    { name: 'QCC Baked Lab Semenyih', region: REGION_WEST, suppliedBy: KITCHEN_SEMENYIH, active: true, salesSheetId: '', address: 'G-13 & 1-13, Hillpark Residence, Jalan 1/11, Bandar Teknologi, 43500 Semenyih, Selangor', contact: '', oldPosName: '', note: 'Same building as Semenyih Central Kitchen' },
+    { name: 'QCC Baked MyTown Mall', region: REGION_WEST, suppliedBy: KITCHEN_SEMENYIH, active: true, salesSheetId: '', address: '6, Jalan Cochrane, Seksyen 90, 55100 Kuala Lumpur', contact: '', oldPosName: '', note: '' },
+    { name: 'QCC Baked Lab Inanam', region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'Lot 148, G-G-12 Lorong Inanam Capital 5, Jalan Neutron, Inanam Capital, 88450 Kota Kinabalu', contact: '018-2394789', oldPosName: 'Inanam Capital', note: 'Same building as Inanam Central Kitchen' },
+    { name: 'QCC Baked IMAGO', region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'SPK 2-03, 2nd Floor, IMAGO Shopping Mall, KK Times Square, Phase 2 Off Coastal Highway, 88100 Kota Kinabalu', contact: '018-9078838', oldPosName: 'IMAGO', note: '' },
+    { name: 'QCC Baked Suria Sabah', region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'Kiosk LG-K4, LG Floor, Suria Sabah Shopping Mall, 88000 Kota Kinabalu', contact: '018-6145789', oldPosName: 'Suria Sabah', note: '' },
+    { name: OUTLET_CENTERPOINT_GF, region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'GF6B, Ground Floor, Center Point Sabah, Jalan Center Point, 88000 KK', contact: '010-2464789', oldPosName: 'Center Point Sabah', note: 'Formerly QCC Baked Centerpoint Kiosk. Keeps the POS name Center Point Sabah. Staff also work at the First Floor outlet.' },
+    { name: OUTLET_CENTERPOINT_1F, region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'Lot A64, 1st Floor, Center Point Sabah', contact: '010-2684789', oldPosName: 'Center Point Sabah 1F', note: 'Formerly QCC Baked Centerpoint 1st Floor. Keeps the POS name Center Point Sabah 1F. Staff also work at the Ground Floor outlet.' },
+    { name: 'QCC Baked Parklane City Benoni', region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'Lott K26&K27, Lot No. 90, Single Storey Hypermarket, Parklane City Benoni, 89600 Papar', contact: '013-8637027', oldPosName: 'Benoni Papar', note: '' },
+    { name: 'QCC Baked Labuan', region: REGION_LABUAN, suppliedBy: KITCHEN_INANAM, active: true, salesSheetId: '', address: 'Lot A009, Ground Floor, Financial Park Labuan, 87000 WP Labuan', contact: '016-8284789', oldPosName: 'Ujana Kewangan Labuan', note: '' },
+    { name: 'EG Mall Penampang', region: REGION_SABAH, suppliedBy: KITCHEN_INANAM, active: false, salesSheetId: '', address: '', contact: '', oldPosName: 'EG Mall Penampang', note: 'Upcoming Sabah outlet' },
+    { name: 'Test PC', region: REGION_CHECK, suppliedBy: '', active: false, salesSheetId: '', address: '', contact: '', oldPosName: 'Test PC', note: 'POS test device. Test only.' }
+  ];
+
+  // Old POS outlet name -> new Core name, so people and sales still match after the rename.
+  var OUTLET_ALIASES = [
+    { oldName: 'Inanam Capital', newName: 'QCC Baked Lab Inanam', note: 'Current POS name. Same building as Inanam Central Kitchen.' },
+    { oldName: 'IMAGO', newName: 'QCC Baked IMAGO', note: 'Current POS name' },
+    { oldName: 'Suria Sabah', newName: 'QCC Baked Suria Sabah', note: 'Current POS name' },
+    { oldName: 'Center Point Sabah', newName: OUTLET_CENTERPOINT_GF, note: 'POS name. Mapped to Ground Floor (the former Centerpoint Kiosk, GF6B). Not First Floor.' },
+    { oldName: 'Center Point Sabah 1F', newName: OUTLET_CENTERPOINT_1F, note: 'POS name for the First Floor outlet (formerly Centerpoint 1st Floor).' },
+    { oldName: 'QCC Baked Centerpoint Kiosk', newName: OUTLET_CENTERPOINT_GF, note: 'Previous Core name, renamed to Ground Floor.' },
+    { oldName: 'QCC Baked Centerpoint 1st Floor', newName: OUTLET_CENTERPOINT_1F, note: 'Previous Core name, renamed to First Floor.' },
+    { oldName: 'Benoni Papar', newName: 'QCC Baked Parklane City Benoni', note: 'Current POS name' },
+    { oldName: 'Ujana Kewangan Labuan', newName: 'QCC Baked Labuan', note: 'Current POS name' },
+    { oldName: 'Suria Sabah Shopping Mall', newName: 'QCC Baked Suria Sabah', note: 'Branch name on the 28 Nov employee list' },
+    { oldName: 'IMAGO Shopping Mall', newName: 'QCC Baked IMAGO', note: 'Branch name on the 28 Nov employee list' },
+    { oldName: 'Servay Parklane City Benoni', newName: 'QCC Baked Parklane City Benoni', note: 'Branch name on the 28 Nov employee list' },
+    { oldName: 'Labuan Ujana Kewangan', newName: 'QCC Baked Labuan', note: 'Branch name on the 28 Nov employee list' }
+  ];
+
+  /* ---------------- reserved people and the 28 Nov employee list ---------------- */
+  var RESERVED_PEOPLE = [
+    { id: '00000', name: 'Noriah Binti Jamil (Miss Noree)', role: ROLE_SUPERADMIN, workplaces: ALL_WORD },
+    { id: '00001', name: 'Sim Wei Chang (Bos Nik)', role: ROLE_SUPERADMIN, workplaces: ALL_WORD },
+    { id: '00002', name: 'Keith Mackinjal Maluda', role: ROLE_MANAGER, workplaces: ALL_WORD },
+    { id: '00003', name: 'Norlinah Deliwas', role: ROLE_MANAGER, workplaces: KITCHEN_INANAM }
+  ];
+  // Employee-list / POS IDs of reserved people: 10000 Noriah, 10001 Keith, 10002 Norlinah Deliwas.
+  // 00001 Bos Nik is not on the 28 Nov employee list. Norlinah is on that list as 10002, but was left out of the POS as admin.
+  var RESERVED_BY_OLD_POS_ID = { '10000': '00000', '10001': '00002', '10002': '00003' };
+
+  // The 21 people on the real POS Staff tab / staff-import.csv (28 Nov 2026). Used only for the POS (real) ID map.
+  // IDs from 00004 are NOT taken from this list's order (Nurfitri was last here; the employee list has her before Labuan).
+  var POS_STAFF = [
+    { name: 'Noriah Binti Jamil', oldId: '10000', workplace: 'Inanam Capital', oldRole: 'Director' },
+    { name: 'Keith Mackinjal Maluda', oldId: '10001', workplace: 'Inanam Capital', oldRole: 'Manager' },
+    { name: 'Windia Simida Binti Yusop', oldId: '10003', workplace: 'Inanam Capital', oldRole: 'Supervisor' },
+    { name: 'Nuzlah Samsiani Binti Abdul Kahar', oldId: '10007', workplace: 'Inanam Capital', oldRole: 'Cashier' },
+    { name: 'Mohd Shafwan Bin Burhanuddin', oldId: '20001', workplace: 'Center Point Sabah', oldRole: 'Supervisor' },
+    { name: 'Zarinah Binti Azmi', oldId: '20002', workplace: 'Center Point Sabah', oldRole: 'Cashier' },
+    { name: 'Nurul Akhella Binti Amil', oldId: '20003', workplace: 'Center Point Sabah', oldRole: 'Cashier' },
+    { name: 'Siti Nur Rafizah Yanna Binti Runjeh', oldId: '20004', workplace: 'Center Point Sabah', oldRole: 'Cashier' },
+    { name: 'Wilma Binti Danny', oldId: '20005', workplace: 'Center Point Sabah', oldRole: 'Cashier' },
+    { name: 'Yanacikinna Binti Ambir', oldId: '30001', workplace: 'Suria Sabah', oldRole: 'Supervisor' },
+    { name: 'Azila Lyela Binti Abdullah', oldId: '30002', workplace: 'Suria Sabah', oldRole: 'Cashier' },
+    { name: 'Mariani Binti Muridil', oldId: '30003', workplace: 'Suria Sabah', oldRole: 'Cashier' },
+    { name: 'Mohd B Bin Mohd Yusof', oldId: '40001', workplace: 'IMAGO', oldRole: 'Supervisor' },
+    { name: 'Cyennalista Jairus', oldId: '40002', workplace: 'IMAGO', oldRole: 'Cashier' },
+    { name: 'Nurul Amira Binti Asmat', oldId: '40004', workplace: 'IMAGO', oldRole: 'Cashier' },
+    { name: 'Marylyn Maurice Ligunjang', oldId: '50001', workplace: 'Benoni Papar', oldRole: 'Supervisor' },
+    { name: 'Fidela Binti Tebong', oldId: '50002', workplace: 'Benoni Papar', oldRole: 'Cashier' },
+    { name: 'Nur Fatin Shaera Binti MD Aris', oldId: '60001', workplace: 'Ujana Kewangan Labuan', oldRole: 'Supervisor' },
+    { name: 'Siti Nurhaliza Kirman Baharudin', oldId: '60002', workplace: 'Ujana Kewangan Labuan', oldRole: 'Cashier' },
+    { name: 'Nur Fatiahain Binti Juain', oldId: '60003', workplace: 'Ujana Kewangan Labuan', oldRole: 'Cashier' },
+    { name: 'Nurfitri Izzati Binti Ali', oldId: '50004', workplace: 'Benoni Papar', oldRole: 'Cashier' }
+  ];
+
+  // Keith's 28 Nov employee list (staff-list-original.xls, sheet Data), top to bottom.
+  // Names, IDs, titles, branches, Date Joined and Job Status are taken from the file. Dates are not invented.
+  var EMPLOYEE_LIST = [
+    { name: 'Noriah Binti Jamil', oldId: '10000', workplace: 'Inanam Capital', oldRole: 'Director', department: '', joinedOn: '2026-09-01', jobStatus: 'Confirmed', lineManager: '' },
+    { name: 'Keith Mackinjal Maluda', oldId: '10001', workplace: 'Inanam Capital', oldRole: 'Manager', department: 'Administration', joinedOn: '2026-09-01', jobStatus: 'Confirmed', lineManager: 'Noriah Binti Jamil' },
+    { name: 'Norlinah Deliwas', oldId: '10002', workplace: 'Inanam Capital', oldRole: 'Admin Specialist', department: 'Administration', joinedOn: '2022-06-22', jobStatus: 'Confirmed', lineManager: 'Noriah Binti Jamil' },
+    { name: 'Windia Simida Binti Yusop', oldId: '10003', workplace: 'Inanam Capital', oldRole: 'Kitchen Supervisor', department: 'Production', joinedOn: '2026-09-01', jobStatus: 'Confirmed', lineManager: 'Keith Mackinjal Maluda' },
+    { name: 'Salmah Binti Yampi', oldId: '10004', workplace: 'Inanam Capital', oldRole: 'Kitchen Crew', department: 'Production', joinedOn: '2024-01-18', jobStatus: 'Confirmed', lineManager: 'Windia Simida Binti Yusop' },
+    { name: 'Mohd Nazirul Bin Akmal', oldId: '10005', workplace: 'Inanam Capital', oldRole: 'Kitchen Crew', department: 'Production', joinedOn: '2025-04-12', jobStatus: 'Confirmed', lineManager: 'Windia Simida Binti Yusop' },
+    { name: 'Shera Sali', oldId: '10006', workplace: 'Inanam Capital', oldRole: 'Kitchen Crew', department: 'Production', joinedOn: '2025-09-22', jobStatus: 'Confirmed', lineManager: 'Windia Simida Binti Yusop' },
+    { name: 'Nuzlah Samsiani Binti Abdul Kahar', oldId: '10007', workplace: 'Inanam Capital', oldRole: 'Kitchen Crew', department: 'Production', joinedOn: '2024-01-05', jobStatus: 'Confirmed', lineManager: 'Windia Simida Binti Yusop' },
+    { name: 'Jacquline Ruran Daring', oldId: '10008', workplace: 'Inanam Capital', oldRole: 'Kitchen Crew', department: 'Production', joinedOn: '2026-09-14', jobStatus: 'Probation', lineManager: 'Windia Simida Binti Yusop' },
+    { name: 'Mohd Shafwan Bin Burhanuddin', oldId: '20001', workplace: 'Center Point Sabah', oldRole: 'Supervisor', department: 'Retail Operations', joinedOn: '2024-04-11', jobStatus: 'Confirmed', lineManager: 'Keith Mackinjal Maluda' },
+    { name: 'Zarinah Binti Azmi', oldId: '20002', workplace: 'Center Point Sabah', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2024-11-21', jobStatus: 'Confirmed', lineManager: 'Mohd Shafwan Bin Burhanuddin' },
+    { name: 'Nurul Akhella Binti Amil', oldId: '20003', workplace: 'Center Point Sabah', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2025-06-05', jobStatus: 'Confirmed', lineManager: 'Mohd Shafwan Bin Burhanuddin' },
+    { name: 'Siti Nur Rafizah Yanna Binti Runjeh', oldId: '20004', workplace: 'Center Point Sabah', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2026-01-03', jobStatus: 'Confirmed', lineManager: 'Mohd Shafwan Bin Burhanuddin' },
+    { name: 'Wilma Binti Danny', oldId: '20005', workplace: 'Center Point Sabah', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2023-12-11', jobStatus: 'Confirmed', lineManager: 'Mohd Shafwan Bin Burhanuddin' },
+    { name: 'Yanacikinna Binti Ambir', oldId: '30001', workplace: 'Suria Sabah Shopping Mall', oldRole: 'Assistant Supervisor', department: 'Retail Operations', joinedOn: '2024-09-11', jobStatus: 'Confirmed', lineManager: 'Keith Mackinjal Maluda' },
+    { name: 'Azila Lyela Binti Abdullah', oldId: '30002', workplace: 'Suria Sabah Shopping Mall', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2026-05-15', jobStatus: 'Probation', lineManager: 'Yanacikinna Binti Ambir' },
+    { name: 'Mariani Binti Muridil', oldId: '30003', workplace: 'Suria Sabah Shopping Mall', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2026-05-18', jobStatus: 'Probation', lineManager: 'Yanacikinna Binti Ambir' },
+    { name: 'Mohd B Bin Mohd Yusof', oldId: '40001', workplace: 'IMAGO Shopping Mall', oldRole: 'Supervisor', department: 'Retail Operations', joinedOn: '2020-10-13', jobStatus: 'Confirmed', lineManager: 'Keith Mackinjal Maluda' },
+    { name: 'Cyennalista Jairus', oldId: '40002', workplace: 'IMAGO Shopping Mall', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2025-07-01', jobStatus: 'Confirmed', lineManager: 'Mohd B Bin Mohd Yusof' },
+    { name: 'Nurul Amira Binti Asmat', oldId: '40004', workplace: 'IMAGO Shopping Mall', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2026-09-28', jobStatus: 'Probation', lineManager: 'Mohd B Bin Mohd Yusof' },
+    { name: 'Marylyn Maurice Ligunjang', oldId: '50001', workplace: 'Servay Parklane City Benoni', oldRole: 'Supervisor', department: 'Retail Operations', joinedOn: '2022-01-04', jobStatus: 'Confirmed', lineManager: 'Keith Mackinjal Maluda' },
+    { name: 'Fidela Binti Tebong', oldId: '50002', workplace: 'Servay Parklane City Benoni', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2025-12-06', jobStatus: 'Confirmed', lineManager: 'Marylyn Maurice Ligunjang' },
+    { name: 'Nurfitri Izzati Binti Ali', oldId: '50004', workplace: '', oldRole: 'Service Crew', department: '', joinedOn: '2026-10-17', jobStatus: 'Probation', lineManager: '', fallbackWorkplace: 'Benoni Papar' },
+    { name: 'Nur Fatin Shaera Binti MD Aris', oldId: '60001', workplace: 'Labuan Ujana Kewangan', oldRole: 'Supervisor', department: 'Retail Operations', joinedOn: '2022-04-21', jobStatus: 'Confirmed', lineManager: 'Keith Mackinjal Maluda' },
+    { name: 'Siti Nurhaliza Kirman Baharudin', oldId: '60002', workplace: 'Labuan Ujana Kewangan', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2024-12-18', jobStatus: 'Confirmed', lineManager: 'Nur Fatin Shaera Binti MD Aris' },
+    { name: 'Nur Fatiahain Binti Juain', oldId: '60003', workplace: 'Labuan Ujana Kewangan', oldRole: 'Service Crew', department: 'Retail Operations', joinedOn: '2025-04-20', jobStatus: 'Confirmed', lineManager: 'Nur Fatin Shaera Binti MD Aris' }
+  ];
+
+  // The same real people on the test apps, so old test IDs also map to the new ones.
+  var TEST_ID_MAP_ROWS = [
+    { system: 'POS (test)', oldId: '90001', newId: '00000', name: 'Noriah Binti Jamil (Miss Noree)', note: 'Test POS dummy Superadmin' },
+    { system: 'Kitchen (test)', oldId: '30001', newId: '00000', name: 'Noriah Binti Jamil (Miss Noree)', note: 'Kitchen test sample' },
+    { system: 'Kitchen (test)', oldId: '00000', newId: '00001', name: 'Sim Wei Chang (Bos Nik)', note: 'Kitchen test sample "Mr Nik (Director)". Check this is Bos Nik.' },
+    { system: 'Kitchen (test)', oldId: '10001', newId: '00002', name: 'Keith Mackinjal Maluda', note: 'Kitchen test sample' },
+    { system: 'Kitchen (test)', oldId: '10002', newId: '00003', name: 'Norlinah Deliwas', note: 'Kitchen test sample. Employee list ID 10002. She was left out of the POS as admin.' },
+    { system: 'HR (test)', oldId: '30001', newId: '00000', name: 'Noriah Binti Jamil (Miss Noree)', note: 'HR test sample. 30001 is also Yanacikinna on the real POS, so always read Old system.' },
+    { system: 'HR (test)', oldId: '30201', newId: '00003', name: 'Norlinah Deliwas', note: 'HR test dummy data (Central Kitchen manager). Employee list ID is 10002, not 30201.' }
+  ];
+
+  var ID_ORDER_RULE = 'Staff IDs from 00004 follow Keith\'s 28 Nov employee list (staff-list-original.xls), top to bottom. 00000 is Noriah Binti Jamil (Miss Noree), 00001 is Bos Nik (Sim Wei Chang, not on that list), 00002 is Keith, 00003 is Norlinah Deliwas (employee ID 10002; she was left out of the POS as admin). Real list 10000 maps to 00000, not to Norlinah. Kitchen crew 10004, 10005, 10006 and 10008 are included in list order. Nurfitri Izzati (50004) comes after Fidela and before the Labuan staff, as in the file.';
+
+    function fail(field, error, extra) {
+    var out = { ok: false, field: field, error: error };
+    if (extra) Object.keys(extra).forEach(function (k) { out[k] = extra[k]; });
+    return out;
+  }
+
+  /* ---------------- small helpers ---------------- */
+  function cleanText(v, max) {
+    var s = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (max && s.length > max) s = s.slice(0, max + 1);
+    return s;
+  }
+
+  // A cell that starts with = + - or @ can be read by Google Sheets as a formula.
+  function startsUnsafe(s) {
+    return /^[=+\-@]/.test(String(s || ''));
+  }
+
+  function sameText(a, b) {
+    return String(a == null ? '' : a).trim().toLowerCase() === String(b == null ? '' : b).trim().toLowerCase();
+  }
+
+  function isTrue(v) {
+    if (v === true) return true;
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    return s === 'true' || s === 'yes' || s === 'y' || s === '1';
+  }
+
+  // Blank means active. Left, Inactive, No and FALSE mean inactive.
+  function isActiveValue(v) {
+    if (v === false) return false;
+    if (v === true) return true;
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return true;
+    return !(s === 'left' || s === 'inactive' || s === 'no' || s === 'n' || s === 'false' || s === '0');
+  }
+
+  function activeFromInput(v, fallback) {
+    if (v === undefined || v === null || v === '') return fallback;
+    return isActiveValue(v);
+  }
+
+  /* ---------------- IDs ---------------- */
+  // IDs are TEXT. A number that Google Sheets turned into 3 becomes '00003', 0 becomes '00000'.
+  function normalizeId(v) {
+    if (v === null || v === undefined) return '';
+    var s = String(v).trim();
+    if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, '');
+    s = s.replace(/\D/g, '');
+    if (s.length > 0 && s.length < ID_LENGTH) s = (new Array(ID_LENGTH + 1).join('0') + s).slice(-ID_LENGTH);
+    return s;
+  }
+
+  function isValidId(v) {
+    return typeof v === 'string' && /^\d{5}$/.test(v);
+  }
+
+  function padId(n) {
+    return (new Array(ID_LENGTH + 1).join('0') + String(n)).slice(-ID_LENGTH);
+  }
+
+  function highestId(people, idMap) {
+    var max = FIRST_NEW_ID - 1;
+    (people || []).forEach(function (p) {
+      var id = normalizeId(p && p.id);
+      if (isValidId(id) && parseInt(id, 10) > max) max = parseInt(id, 10);
+    });
+    (idMap || []).forEach(function (m) {
+      var id = normalizeId(m && m.newId);
+      if (isValidId(id) && parseInt(id, 10) > max) max = parseInt(id, 10);
+    });
+    return max;
+  }
+
+  // The next free ID: one more than the highest ID already used (people and the ID map).
+  // IDs are never reused, so a person who left keeps theirs. 00000 to 00003 are never handed out.
+  function nextId(people, idMap) {
+    var n = highestId(people, idMap) + 1;
+    if (n > ID_MAX) return fail('id', 'No more 5-digit IDs are free');
+    return { ok: true, id: padId(n) };
+  }
+
+  function findPerson(people, id) {
+    var want = normalizeId(id);
+    if (!want) return null;
+    for (var i = 0; i < (people || []).length; i++) {
+      if (normalizeId(people[i].id) === want) return people[i];
+    }
+    return null;
+  }
+
+  /* ---------------- roles ---------------- */
+  function canonRole(r) {
+    var s = String(r == null ? '' : r).trim().toLowerCase().replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ');
+    if (!s) return '';
+    if (s === 'service crew' || s === 'servicecrew' || s === 'cashier' || s === 'service') return ROLE_SERVICE_CREW;
+    if (s === 'supervisor' || s === 'assistant supervisor' || s === 'kitchen supervisor' || s === 'kitchensupervisor') return ROLE_SUPERVISOR;
+    if (s === 'storekeeper' || s === 'store keeper') return ROLE_STOREKEEPER;
+    if (s === 'kitchen crew' || s === 'kitchencrew' || s === 'kitchen staff' || s === 'kitchenstaff') return ROLE_KITCHEN_CREW;
+    if (s === 'manager' || s === 'admin' || s === 'admin manager' || s === 'admin/manager' || s === 'adminmanager') return ROLE_MANAGER;
+    if (s === 'superadmin' || s === 'super admin' || s === 'founder' || s === 'director') return ROLE_SUPERADMIN;
+    return '';
+  }
+
+  function isSuperadmin(p) { return !!p && canonRole(p.role) === ROLE_SUPERADMIN; }
+  function isManagerRole(p) { return !!p && canonRole(p.role) === ROLE_MANAGER; }
+  function isBelowManagerRole(role) { return BELOW_MANAGER_ROLES.indexOf(canonRole(role)) >= 0; }
+  function personActive(p) { return !!p && p.active !== false; }
+
+  // Only an active Manager or Superadmin can open QCC Core.
+  // A Shared ID is used by more than one person (for example a region voucher till).
+  // Blank / No / false means a personal ID. Yes / true / y / 1 means shared.
+  // Staff type their own name in the app when they record an action; the hub does not ask.
+  function isSharedValue(v) { return isTrue(v); }
+  function sharedText(v) { return isSharedValue(v) ? 'Yes' : ''; }
+  function isManagerOrSuperadminRole(role) {
+    var r = canonRole(role);
+    return r === ROLE_MANAGER || r === ROLE_SUPERADMIN;
+  }
+
+  function canUseCore(p) {
+    if (!p || !personActive(p)) return false;
+    var r = canonRole(p.role);
+    return r === ROLE_MANAGER || r === ROLE_SUPERADMIN;
+  }
+
+  /* ---------------- app access ---------------- */
+  function canonAccess(a) {
+    var s = String(a == null ? '' : a).trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!s) return '';
+    for (var i = 0; i < ACCESSES.length; i++) if (ACCESSES[i].toLowerCase() === s) return ACCESSES[i];
+    return '';
+  }
+
+  // Sheet text or an array -> list of known accesses (canonical names, no duplicates, in ACCESSES order).
+  // Unknown words are dropped; use unknownAccess() to find them.
+  function parseAccess(v) {
+    var parts = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,;\n]+/);
+    var have = {};
+    parts.forEach(function (x) { var c = canonAccess(x); if (c) have[c] = true; });
+    return ACCESSES.filter(function (a) { return have[a]; });
+  }
+
+  function unknownAccess(v) {
+    var parts = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,;\n]+/);
+    return parts.map(function (x) { return String(x == null ? '' : x).trim(); })
+      .filter(function (x) { return x && !canonAccess(x); });
+  }
+
+  function accessText(v) { return parseAccess(v).join(', '); }
+
+  function hasAccess(p, name) { return !!p && parseAccess(p.access).indexOf(canonAccess(name)) >= 0; }
+
+  function canOpenApp(p, key) {
+    if (!p || !personActive(p)) return false;
+    var role = canonRole(p.role);
+    for (var i = 0; i < APP_RULES.length; i++) {
+      var r = APP_RULES[i];
+      if (r.key !== key) continue;
+      if (role && r.roles.indexOf(role) >= 0) return true;
+      return !!r.access && hasAccess(p, r.access);
+    }
+    return false;
+  }
+
+  // App keys this person can open, in APP_RULES order. Inactive people get none.
+  function appsFor(p) {
+    return APP_RULES.filter(function (r) { return canOpenApp(p, r.key); }).map(function (r) { return r.key; });
+  }
+
+  // Roles the actor can give to someone: a Superadmin any, a Manager only the four below Manager.
+  function creatableRoles(actor) {
+    if (!canUseCore(actor)) return [];
+    return isSuperadmin(actor) ? ROLES.slice() : BELOW_MANAGER_ROLES.slice();
+  }
+
+  // May the actor edit this person at all (name, workplace, active, role)?
+  function canEditPerson(actor, target) {
+    if (!canUseCore(actor) || !target) return false;
+    if (isSuperadmin(actor)) return true;
+    return isBelowManagerRole(target.role);
+  }
+
+  function countActiveSuperadmins(people) {
+    var n = 0;
+    (people || []).forEach(function (p) { if (isSuperadmin(p) && personActive(p)) n++; });
+    return n;
+  }
+
+  /* ---------------- places ---------------- */
+  function canonRegion(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase();
+    if (s === 'sabah') return REGION_SABAH;
+    if (s === 'labuan') return REGION_LABUAN;
+    if (/^(w|west|west malaysia|peninsular|peninsular malaysia|semenanjung|semenanjung malaysia)$/.test(s)) return REGION_WEST;
+    return REGION_CHECK;
+  }
+
+  function parseList(v) {
+    var raw = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,;\n]+/);
+    var out = [];
+    var seen = {};
+    raw.forEach(function (x) {
+      var t = cleanText(x, 200);
+      if (!t) return;
+      var k = t.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push(t);
+    });
+    return out;
+  }
+
+  function isAllWord(s) { return String(s || '').trim().toLowerCase() === 'all'; }
+
+  function parseWorkplaces(v) { return parseList(v); }
+
+  function parseSupplies(v) {
+    var out = [];
+    parseList(v).forEach(function (x) {
+      var r = canonRegion(x);
+      if (r !== REGION_CHECK && out.indexOf(r) < 0) out.push(r);
+    });
+    return out;
+  }
+
+  // Only a complete YYYY-MM-DD is accepted. Partial or guessed dates are ignored.
+  function parseJoinDate(v) {
+    var s = String(v == null ? '' : v).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  }
+
+  function aliasNewName(name) {
+    var n = String(name || '').trim();
+    if (!n) return '';
+    for (var i = 0; i < OUTLET_ALIASES.length; i++) {
+      if (sameText(OUTLET_ALIASES[i].oldName, n) || sameText(OUTLET_ALIASES[i].newName, n)) return OUTLET_ALIASES[i].newName;
+    }
+    return '';
+  }
+
+  // Resolve an old POS outlet name (or a current name) to the current Core name.
+  function canonOutletName(name, outlets) {
+    var n = String(name || '').trim();
+    if (!n) return '';
+    var i, o;
+    for (i = 0; i < (outlets || []).length; i++) {
+      o = outlets[i];
+      if (sameText(o.name, n) || (o.oldPosName && sameText(o.oldPosName, n))) return o.name;
+    }
+    return aliasNewName(n) || n;
+  }
+
+  function findOutlet(outlets, name) {
+    var n = String(name || '').trim();
+    if (!n) return null;
+    var i, o;
+    for (i = 0; i < (outlets || []).length; i++) {
+      o = outlets[i];
+      if (sameText(o.name, n) || (o.oldPosName && sameText(o.oldPosName, n))) return o;
+    }
+    var canon = aliasNewName(n);
+    if (canon) {
+      for (i = 0; i < (outlets || []).length; i++) if (sameText(outlets[i].name, canon)) return outlets[i];
+    }
+    return null;
+  }
+  function findKitchen(kitchens, name) {
+    for (var i = 0; i < (kitchens || []).length; i++) if (sameText(kitchens[i].name, name)) return kitchens[i];
+    return null;
+  }
+  function findPlace(name, outlets, kitchens) {
+    var o = findOutlet(outlets, name);
+    if (o) return { type: 'outlet', place: o };
+    var k = findKitchen(kitchens, name);
+    if (k) return { type: 'kitchen', place: k };
+    return null;
+  }
+
+  function kitchenSupplies(kitchen, region) {
+    return !!kitchen && (kitchen.supplies || []).indexOf(region) >= 0;
+  }
+
+  function kitchensFor(region, kitchens, activeOnly) {
+    return (kitchens || []).filter(function (k) {
+      return kitchenSupplies(k, region) && (!activeOnly || k.active !== false);
+    });
+  }
+
+  // When exactly one active kitchen supplies the region, that is the suggested Supplied by.
+  function suggestSuppliedBy(region, kitchens) {
+    var list = kitchensFor(region, kitchens, true);
+    return list.length === 1 ? list[0].name : '';
+  }
+
+  // Anyone who works at a central kitchen also works at that kitchen's sales-area outlet.
+  function withSalesOutlets(list, outlets, kitchens) {
+    var out = [];
+    var seen = {};
+    function add(name) {
+      var n = String(name || '').trim();
+      if (!n) return;
+      var f = findPlace(n, outlets, kitchens);
+      if (f) n = f.place.name;
+      else n = canonOutletName(n, outlets) || n;
+      var key = n.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(n);
+    }
+    (list || []).forEach(function (n) {
+      add(n);
+      var k = findKitchen(kitchens, n);
+      if (k && k.salesOutlet) add(k.salesOutlet);
+    });
+    return out;
+  }
+
+  function resolvedWorkplaceText(person, outlets, kitchens) {
+    if (isSuperadmin(person) || parseWorkplaces(person && person.workplaces).some(isAllWord)) return 'All sites';
+    return withSalesOutlets(parseWorkplaces(person && person.workplaces), outlets, kitchens).join(', ');
+  }
+
+  function countPeopleAt(name, people, outlets, kitchens) {
+    var want = canonOutletName(name, outlets) || String(name || '').trim();
+    var n = 0;
+    (people || []).forEach(function (p) {
+      if (!personActive(p)) return;
+      var list = withSalesOutlets(parseWorkplaces(p.workplaces), outlets, kitchens);
+      for (var i = 0; i < list.length; i++) {
+        if (sameText(list[i], want)) { n++; return; }
+      }
+    });
+    return n;
+  }
+
+  // 'All' means every active outlet and kitchen. A Superadmin always works everywhere.
+  function expandWorkplaces(person, outlets, kitchens) {
+    var list = parseWorkplaces(person && person.workplaces);
+    var all = isSuperadmin(person) || list.some(isAllWord);
+    if (all) {
+      var names = [];
+      (outlets || []).forEach(function (o) { if (o.active !== false) names.push(o.name); });
+      (kitchens || []).forEach(function (k) { if (k.active !== false) names.push(k.name); });
+      return { allSites: true, sites: names };
+    }
+    return { allSites: false, sites: withSalesOutlets(list, outlets, kitchens) };
+  }
+
+  function placeNameTaken(name, outlets, kitchens, exceptName) {
+    var f = findPlace(name, outlets, kitchens);
+    if (!f) return false;
+    return !(exceptName && sameText(f.place.name, exceptName));
+  }
+
+  function cleanPlaceName(v) {
+    var name = cleanText(v, MAX_PLACE_LEN);
+    if (!name) return { error: 'Enter a name' };
+    if (name.length > MAX_PLACE_LEN) return { error: 'Name is too long (' + MAX_PLACE_LEN + ' characters)' };
+    if (startsUnsafe(name)) return { error: 'Name cannot start with = + - or @' };
+    if (isAllWord(name)) return { error: 'All is kept for "all sites". Pick another name' };
+    if (/[,;]/.test(name)) return { error: 'Name cannot contain a comma or semicolon' };
+    return { name: name };
+  }
+
+  function cleanSalesSheetId(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return { id: '' };
+    var m = s.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+    if (m) return { id: m[1] };
+    if (/^[A-Za-z0-9_-]{20,}$/.test(s)) return { id: s };
+    return { error: 'That is not a Google spreadsheet ID or link' };
+  }
+
+  /* ---------------- workplace check ---------------- */
+  // Returns { ok, value } or { ok:false, error }.
+  function checkWorkplaces(input, role, ctx) {
+    ctx = ctx || {};
+    role = canonRole(role);
+    if (role === ROLE_SUPERADMIN) return { ok: true, value: ALL_WORD };
+    var list = parseWorkplaces(input);
+    if (list.some(isAllWord)) {
+      if (role !== ROLE_MANAGER) return { ok: false, error: 'Only a Manager can work at all sites' };
+      return { ok: true, value: ALL_WORD };
+    }
+    if (!list.length) return { ok: false, error: role === ROLE_MANAGER ? 'Pick where this person works, or all sites' : 'Pick where this person works' };
+    var keep = (ctx.keep || []).map(function (x) { return String(x).toLowerCase(); });
+    var names = [];
+    var hasKitchen = false;
+    var hasOutlet = false;
+    for (var i = 0; i < list.length; i++) {
+      var f = findPlace(list[i], ctx.outlets, ctx.kitchens);
+      if (!f) return { ok: false, error: 'Unknown place: ' + list[i] };
+      if (f.place.active === false && keep.indexOf(f.place.name.toLowerCase()) < 0) {
+        return { ok: false, error: f.place.name + ' is inactive' };
+      }
+      if (f.type === 'kitchen') hasKitchen = true; else hasOutlet = true;
+      names.push(f.place.name);
+    }
+    if ((role === ROLE_STOREKEEPER || role === ROLE_KITCHEN_CREW) && !hasKitchen) {
+      return { ok: false, error: role + ' must work at a central kitchen' };
+    }
+    if (role === ROLE_SERVICE_CREW && !hasOutlet) {
+      return { ok: false, error: 'Service crew must work at an outlet' };
+    }
+    return { ok: true, value: names.join(', ') };
+  }
+
+  /* ---------------- people validation ---------------- */
+  function hasMessages(obj) { return Object.keys(obj).length > 0; }
+
+  function firstMessage(errors) {
+    var order = ['permission', 'name', 'role', 'workplaces', 'region', 'suppliedBy', 'salesSheetId', 'salesOutlet', 'address', 'contact', 'active', 'id', 'note'];
+    for (var i = 0; i < order.length; i++) if (errors[order[i]]) return errors[order[i]];
+    var keys = Object.keys(errors);
+    return keys.length ? errors[keys[0]] : 'Check the form';
+  }
+
+  function failMany(errors, extra) {
+    var keys = Object.keys(errors);
+    var first = keys[0];
+    var order = ['permission', 'name', 'role', 'workplaces', 'region', 'suppliedBy', 'salesSheetId', 'salesOutlet', 'address', 'contact', 'active', 'id', 'note'];
+    for (var i = 0; i < order.length; i++) if (errors[order[i]]) { first = order[i]; break; }
+    return fail(first, firstMessage(errors), extra ? Object.assign({ errors: errors }, extra) : { errors: errors });
+  }
+
+  /**
+   * Validate a create or edit of one person.
+   * raw: { mode:'add'|'edit', id, name, role, workplaces, active, allowDuplicateName }
+   * ctx: { actor, people, outlets, kitchens, idMap }
+   * An edit never changes the role (use validateRoleChange) or the ID.
+   */
+  function validatePerson(raw, ctx) {
+    raw = raw || {};
+    ctx = ctx || {};
+    var actor = ctx.actor;
+    var people = ctx.people || [];
+    if (!canUseCore(actor)) return fail('permission', 'Only a Manager or Superadmin can change users');
+    var adding = raw.mode !== 'edit';
+    var errors = {};
+    var target = null;
+    if (!adding) {
+      target = findPerson(people, raw.id);
+      if (!target) return fail('id', 'This person is not in the list. Refresh.');
+      if (!canEditPerson(actor, target)) {
+        return fail('permission', 'Only a Superadmin can change a Manager or Superadmin');
+      }
+    }
+
+    var name = cleanText(raw.name, MAX_NAME_LEN);
+    if (!name) errors.name = 'Enter a name';
+    else if (name.length > MAX_NAME_LEN) errors.name = 'Name is too long (' + MAX_NAME_LEN + ' characters)';
+    else if (startsUnsafe(name)) errors.name = 'Name cannot start with = + - or @';
+
+    var jobTitle = cleanText(raw.jobTitle != null ? raw.jobTitle : (target && target.jobTitle), MAX_JOB_TITLE_LEN);
+    if (jobTitle.length > MAX_JOB_TITLE_LEN) errors.jobTitle = 'Job title is too long (' + MAX_JOB_TITLE_LEN + ' characters)';
+    else if (startsUnsafe(jobTitle)) errors.jobTitle = 'Job title cannot start with = + - or @';
+
+    var accessIn = raw.access !== undefined && raw.access !== null ? raw.access : (target ? target.access : []);
+    var badAccess = unknownAccess(accessIn);
+    if (badAccess.length) errors.access = 'Unknown app access: ' + badAccess.join(', ');
+    var access = parseAccess(accessIn);
+
+    var role;
+    if (adding) {
+      role = canonRole(raw.role);
+      if (!role) errors.role = 'Pick a role';
+      else if (creatableRoles(actor).indexOf(role) < 0) errors.role = 'Only a Superadmin can add a Manager or Superadmin';
+    } else {
+      role = canonRole(target.role);
+      if (raw.role != null && String(raw.role).trim() !== '' && canonRole(raw.role) !== role) {
+        errors.role = 'Change roles on the Role assignments page';
+      }
+    }
+
+    var workplaces = '';
+    if (role) {
+      var wp = checkWorkplaces(raw.workplaces !== undefined || adding ? raw.workplaces : target.workplaces, role, {
+        outlets: ctx.outlets,
+        kitchens: ctx.kitchens,
+        keep: target ? parseWorkplaces(target.workplaces) : []
+      });
+      if (!wp.ok) errors.workplaces = wp.error; else workplaces = wp.value;
+    }
+
+    var shared = (raw.shared === undefined || raw.shared === null || raw.shared === '')
+      ? !!(target && isSharedValue(target.shared))
+      : isSharedValue(raw.shared);
+    if (shared && role && isManagerOrSuperadminRole(role)) {
+      errors.shared = 'A Shared ID cannot be a Manager or Superadmin';
+    }
+
+    var active = adding ? true : activeFromInput(raw.active, personActive(target));
+    if (!adding && !active && personActive(target)) {
+      if (normalizeId(target.id) === normalizeId(actor.id)) {
+        errors.active = 'You cannot make yourself inactive';
+      } else if (isSuperadmin(target) && countActiveSuperadmins(people) <= 1) {
+        errors.active = 'At least one active Superadmin must remain';
+      }
+    }
+
+    if (!errors.name && name) {
+      for (var i = 0; i < people.length; i++) {
+        var other = people[i];
+        if (target && normalizeId(other.id) === normalizeId(target.id)) continue;
+        if (sameText(other.name, name) && !isTrue(raw.allowDuplicateName)) {
+          errors.name = 'Same name as ID ' + normalizeId(other.id) + '. Tick "Different person" if this is someone else';
+          return failMany(errors, { duplicateName: true, duplicateId: normalizeId(other.id) });
+        }
+      }
+    }
+
+    if (hasMessages(errors)) return failMany(errors);
+
+    var person = {
+      id: target ? normalizeId(target.id) : '',
+      name: name,
+      role: role,
+      workplaces: workplaces,
+      active: active,
+      oldPosId: target ? String(target.oldPosId || '') : String(raw.oldPosId || ''),
+      joinedOn: parseJoinDate(raw.joinedOn != null ? raw.joinedOn : (target && target.joinedOn)),
+      jobStatus: cleanText(raw.jobStatus != null ? raw.jobStatus : (target && target.jobStatus), 40),
+      jobTitle: jobTitle,
+      access: access,
+      shared: shared
+    };
+    if (adding) {
+      var nid = nextId(people, ctx.idMap);
+      if (!nid.ok) return nid;
+      person.id = nid.id;
+    }
+    return { ok: true, person: person, adding: adding, before: target };
+  }
+
+  /**
+   * Validate a role change.
+   * raw: { id, role }   ctx: { actor, people, outlets, kitchens }
+   */
+  function validateRoleChange(raw, ctx) {
+    raw = raw || {};
+    ctx = ctx || {};
+    var actor = ctx.actor;
+    var people = ctx.people || [];
+    if (!canUseCore(actor)) return fail('permission', 'Only a Manager or Superadmin can change roles');
+    var target = findPerson(people, raw.id);
+    if (!target) return fail('id', 'This person is not in the list. Refresh.');
+    var newRole = canonRole(raw.role);
+    if (!newRole) return fail('role', 'Pick a role');
+    var oldRole = canonRole(target.role);
+    if (normalizeId(target.id) === normalizeId(actor.id)) return fail('role', 'You cannot change your own role');
+    if (!canEditPerson(actor, target)) return fail('permission', 'Only a Superadmin can change a Manager or Superadmin');
+    if (newRole === oldRole) return fail('role', 'This person is already ' + newRole);
+    if (creatableRoles(actor).indexOf(newRole) < 0) {
+      return fail('role', 'Only a Superadmin can make someone Manager or Superadmin');
+    }
+    if (isSharedValue(target.shared) && isManagerOrSuperadminRole(newRole)) {
+      return fail('role', 'A Shared ID cannot be a Manager or Superadmin');
+    }
+    if (oldRole === ROLE_SUPERADMIN && personActive(target) && countActiveSuperadmins(people) <= 1) {
+      return fail('last', 'At least one active Superadmin must remain');
+    }
+    var wp = checkWorkplaces(target.workplaces, newRole, {
+      outlets: ctx.outlets,
+      kitchens: ctx.kitchens,
+      keep: parseWorkplaces(target.workplaces)
+    });
+    if (!wp.ok) {
+      return fail('workplaces', wp.error + '. Update their workplace on the Users page first');
+    }
+    return {
+      ok: true,
+      person: {
+        id: normalizeId(target.id),
+        name: target.name,
+        role: newRole,
+        workplaces: wp.value,
+        active: personActive(target),
+        oldPosId: String(target.oldPosId || ''),
+        joinedOn: parseJoinDate(target.joinedOn),
+        jobStatus: cleanText(target.jobStatus, 40),
+        jobTitle: cleanText(target.jobTitle, MAX_JOB_TITLE_LEN),
+        access: parseAccess(target.access),
+        shared: isSharedValue(target.shared)
+      },
+      before: target,
+      fromRole: oldRole,
+      toRole: newRole
+    };
+  }
+
+  /* ---------------- places validation ---------------- */
+  /**
+   * raw: { mode, originalName, name, region, suppliedBy, active, salesSheetId, note }
+   * ctx: { actor, outlets, kitchens }
+   */
+  function validateOutlet(raw, ctx) {
+    raw = raw || {};
+    ctx = ctx || {};
+    if (!canUseCore(ctx.actor)) return fail('permission', 'Only a Manager or Superadmin can change outlets');
+    var outlets = ctx.outlets || [];
+    var kitchens = ctx.kitchens || [];
+    var adding = raw.mode !== 'edit';
+    var errors = {};
+    var existing = null;
+    var name;
+    if (adding) {
+      var cn = cleanPlaceName(raw.name);
+      if (cn.error) errors.name = cn.error;
+      else if (placeNameTaken(cn.name, outlets, kitchens, '')) errors.name = 'A place with this name already exists';
+      else name = cn.name;
+    } else {
+      existing = findOutlet(outlets, raw.originalName || raw.name);
+      if (!existing) return fail('name', 'This outlet is not in the list. Refresh.');
+      name = existing.name;
+      if (raw.name != null && String(raw.name).trim() !== '' && findOutlet(outlets, raw.name) !== existing) {
+        errors.name = 'The outlet name cannot be changed (people refer to it)';
+      }
+    }
+
+    var regionIn = String(raw.region == null ? '' : raw.region).trim();
+    var region = canonRegion(regionIn);
+    if (!regionIn) errors.region = 'Pick a region';
+    else if (region === REGION_CHECK && !sameText(regionIn, REGION_CHECK)) errors.region = 'Pick Sabah, Labuan, West Malaysia or Check';
+
+    var active = activeFromInput(raw.active, true);
+    var suppliedBy = '';
+    var sbIn = cleanText(raw.suppliedBy, MAX_PLACE_LEN);
+    if (!errors.region) {
+      if (region === REGION_CHECK) {
+        if (sbIn) errors.suppliedBy = 'Pick the region first, then the kitchen';
+      } else if (!sbIn) {
+        errors.suppliedBy = 'Pick the kitchen that supplies this outlet';
+      } else {
+        var k = findKitchen(kitchens, sbIn);
+        if (!k) {
+          errors.suppliedBy = 'Unknown kitchen';
+        } else if (!kitchenSupplies(k, region)) {
+          var ok = kitchensFor(region, kitchens, false).map(function (x) { return x.name; });
+          errors.suppliedBy = k.name + ' does not supply ' + region + (ok.length ? '. Use ' + ok.join(' or ') : '. No kitchen supplies this region yet');
+        } else if (k.active === false && active) {
+          errors.suppliedBy = k.name + ' is inactive. Pick another kitchen';
+        } else {
+          suppliedBy = k.name;
+        }
+      }
+    }
+    var sheet = cleanSalesSheetId(raw.salesSheetId);
+    if (sheet.error) errors.salesSheetId = sheet.error;
+    var note = cleanText(raw.note, MAX_NOTE_LEN);
+    if (note.length > MAX_NOTE_LEN) errors.note = 'Note is too long (' + MAX_NOTE_LEN + ' characters)';
+    else if (startsUnsafe(note)) errors.note = 'Note cannot start with = + - or @';
+
+    var address = cleanText(raw.address != null ? raw.address : (existing && existing.address) || '', MAX_ADDRESS_LEN);
+    if (address.length > MAX_ADDRESS_LEN) errors.address = 'Address is too long (' + MAX_ADDRESS_LEN + ' characters)';
+    else if (startsUnsafe(address)) errors.address = 'Address cannot start with = + - or @';
+
+    var contact = cleanText(raw.contact != null ? raw.contact : (existing && existing.contact) || '', MAX_CONTACT_LEN);
+    if (contact.length > MAX_CONTACT_LEN) errors.contact = 'Contact number is too long (' + MAX_CONTACT_LEN + ' characters)';
+    else if (startsUnsafe(contact)) errors.contact = 'Contact number cannot start with = + - or @';
+
+    var oldPosName = existing ? String(existing.oldPosName || '') : cleanText(raw.oldPosName, MAX_PLACE_LEN);
+
+    if (hasMessages(errors)) return failMany(errors);
+    return {
+      ok: true,
+      adding: adding,
+      before: existing,
+      outlet: {
+        name: name, region: region, suppliedBy: suppliedBy, active: active,
+        salesSheetId: sheet.id, address: address, contact: contact,
+        oldPosName: oldPosName, note: note
+      }
+    };
+  }
+
+  /**
+   * raw: { mode, originalName, name, supplies, active, note }
+   * ctx: { actor, outlets, kitchens }
+   */
+  function validateKitchenPlace(raw, ctx) {
+    raw = raw || {};
+    ctx = ctx || {};
+    if (!canUseCore(ctx.actor)) return fail('permission', 'Only a Manager or Superadmin can change central kitchens');
+    var outlets = ctx.outlets || [];
+    var kitchens = ctx.kitchens || [];
+    var adding = raw.mode !== 'edit';
+    var errors = {};
+    var existing = null;
+    var name;
+    if (adding) {
+      var cn = cleanPlaceName(raw.name);
+      if (cn.error) errors.name = cn.error;
+      else if (placeNameTaken(cn.name, outlets, kitchens, '')) errors.name = 'A place with this name already exists';
+      else name = cn.name;
+    } else {
+      existing = findKitchen(kitchens, raw.originalName || raw.name);
+      if (!existing) return fail('name', 'This kitchen is not in the list. Refresh.');
+      name = existing.name;
+      if (raw.name != null && String(raw.name).trim() !== '' && !sameText(raw.name, existing.name)) {
+        errors.name = 'The kitchen name cannot be changed (people and outlets refer to it)';
+      }
+    }
+    var supplies = parseSupplies(raw.supplies);
+    if (!supplies.length) errors.supplies = 'Pick at least one region this kitchen supplies';
+    var active = activeFromInput(raw.active, true);
+    var note = cleanText(raw.note, MAX_NOTE_LEN);
+    if (note.length > MAX_NOTE_LEN) errors.note = 'Note is too long (' + MAX_NOTE_LEN + ' characters)';
+    else if (startsUnsafe(note)) errors.note = 'Note cannot start with = + - or @';
+
+    if (existing && !errors.supplies) {
+      var served = outlets.filter(function (o) {
+        return o.active !== false && sameText(o.suppliedBy, existing.name);
+      });
+      if (!active && served.length) {
+        errors.active = served.length + ' active outlet' + (served.length === 1 ? ' is' : 's are') + ' supplied by this kitchen. Change their Supplied by first';
+      }
+      var lost = served.filter(function (o) { return supplies.indexOf(o.region) < 0; });
+      if (lost.length) {
+        errors.supplies = lost[0].name + ' (' + lost[0].region + ') is supplied by this kitchen. Change its Supplied by first';
+      }
+    }
+    var salesOutlet = '';
+    if (raw.salesOutlet != null) salesOutlet = cleanText(raw.salesOutlet, MAX_PLACE_LEN);
+    else if (existing) salesOutlet = existing.salesOutlet || '';
+    if (salesOutlet) {
+      var so = findOutlet(outlets, salesOutlet);
+      if (!so) errors.salesOutlet = 'Sales outlet must be an existing outlet';
+      else salesOutlet = so.name;
+    }
+
+    if (hasMessages(errors)) return failMany(errors);
+    return {
+      ok: true,
+      adding: adding,
+      before: existing,
+      kitchen: { name: name, supplies: supplies, active: active, note: note, salesOutlet: salesOutlet }
+    };
+  }
+
+  /* ---------------- ID order proposal ---------------- */
+  function proposedWorkplaceName(w) { return canonOutletName(cleanText(w, MAX_PLACE_LEN), DEFAULT_OUTLETS); }
+
+  // Map an employee-list branch and job title to a Core workplace.
+  // Kitchen crew / kitchen supervisor at Inanam Capital are stored at Inanam Central Kitchen;
+  // the sales-area rule then also places them at QCC Baked Lab Inanam.
+  // Center Point Sabah staff work at both Centerpoint floors (they rotate during the day).
+  // A blank branch uses fallbackWorkplace when given (Nurfitri: POS had Benoni Papar; the file left Branch blank).
+  function workplaceForEmployee(s) {
+    var title = String(s.oldRole || s.jobTitle || '').toLowerCase();
+    var branch = String(s.workplace || s.branch || '').trim();
+    var kitchenTitle = /kitchen crew|kitchen supervisor/.test(title) ||
+      (/supervisor/.test(title) && /production/i.test(String(s.department || '')));
+    if (kitchenTitle) {
+      if (/inanam/i.test(branch)) return KITCHEN_INANAM;
+      if (/semenyih/i.test(branch)) return KITCHEN_SEMENYIH;
+    }
+    if (!branch && s.fallbackWorkplace) return proposedWorkplaceName(s.fallbackWorkplace);
+    if (sameText(branch, 'Center Point Sabah')) return OUTLET_CENTERPOINT_GF + ', ' + OUTLET_CENTERPOINT_1F;
+    return proposedWorkplaceName(branch);
+  }
+
+  /**
+   * Proposed order from a staff list (the 28 Nov employee list by default).
+   * Reserved people keep 00000-00003. Everyone else is numbered from 00004
+   * in the given list order, top to bottom. The list is not sorted.
+   * Returns { people, map, rule }.
+   */
+  function proposeIdOrder(posStaff, reservedByOldId, firstNumber, mapSystem) {
+    reservedByOldId = reservedByOldId || {};
+    var system = mapSystem || 'Employee list (28 Nov)';
+    var start = firstNumber == null ? FIRST_NEW_ID : firstNumber;
+    var list = (posStaff || []).map(function (s) {
+      return {
+        name: cleanText(s.name, 200),
+        oldId: normalizeId(s.oldId),
+        workplace: workplaceForEmployee(s),
+        oldWorkplace: cleanText(s.workplace || s.fallbackWorkplace, MAX_PLACE_LEN),
+        oldRole: s.oldRole,
+        joinedOn: parseJoinDate(s.joinedOn),
+        jobStatus: cleanText(s.jobStatus, 40),
+        department: cleanText(s.department, 80),
+        lineManager: cleanText(s.lineManager, 80),
+        jobTitle: cleanText(s.oldRole || s.jobTitle, 80)
+      };
+    });
+    var rest = list.filter(function (s) { return !reservedByOldId[s.oldId]; });
+    var people = [];
+    var map = [];
+    var n = start;
+    var listNote = 'Order from Keith\'s 28 Nov employee list, top to bottom';
+    rest.forEach(function (s) {
+      var id = padId(n++);
+      var role = canonRole(s.oldRole);
+      people.push({
+        id: id, name: s.name, role: role, workplaces: s.workplace,
+        active: true, oldPosId: s.oldId, joinedOn: s.joinedOn, jobStatus: s.jobStatus,
+        jobTitle: s.jobTitle, department: s.department, lineManager: s.lineManager
+      });
+      map.push({ system: system, oldId: s.oldId, newId: id, name: s.name, note: listNote, joinedOn: s.joinedOn, jobStatus: s.jobStatus });
+    });
+    list.forEach(function (s) {
+      if (reservedByOldId[s.oldId]) {
+        var newId = reservedByOldId[s.oldId];
+        var display = s.name;
+        RESERVED_PEOPLE.forEach(function (r) { if (r.id === newId) display = r.name; });
+        map.push({ system: system, oldId: s.oldId, newId: newId, name: display, note: 'Reserved ID', joinedOn: s.joinedOn, jobStatus: s.jobStatus });
+      }
+    });
+    map.sort(function (a, b) { return a.newId < b.newId ? -1 : (a.newId > b.newId ? 1 : 0); });
+    return { people: people, map: map, rule: ID_ORDER_RULE };
+  }
+
+  // Everything the Setup step puts in a fresh sheet.
+  function employeeByOldId(oldId) {
+    var id = normalizeId(oldId);
+    for (var i = 0; i < EMPLOYEE_LIST.length; i++) if (normalizeId(EMPLOYEE_LIST[i].oldId) === id) return EMPLOYEE_LIST[i];
+    return null;
+  }
+
+  function buildSeed() {
+    var prop = proposeIdOrder(EMPLOYEE_LIST, RESERVED_BY_OLD_POS_ID, null, 'Employee list (28 Nov)');
+    var people = RESERVED_PEOPLE.map(function (r) {
+      var oldPos = '';
+      Object.keys(RESERVED_BY_OLD_POS_ID).forEach(function (k) { if (RESERVED_BY_OLD_POS_ID[k] === r.id) oldPos = k; });
+      var src = oldPos ? employeeByOldId(oldPos) : null;
+      return {
+        id: r.id, name: r.name, role: r.role, workplaces: r.workplaces, active: true, oldPosId: oldPos,
+        joinedOn: src ? parseJoinDate(src.joinedOn) : '',
+        jobStatus: src ? cleanText(src.jobStatus, 40) : '',
+        jobTitle: r.id === '00001' ? 'Director' : (src ? cleanText(src.oldRole, 80) : ''),
+        department: src ? cleanText(src.department, 80) : '',
+        lineManager: src ? cleanText(src.lineManager, 80) : ''
+      };
+    }).concat(prop.people);
+    people.forEach(function (p) { p.access = (SEED_ACCESS[p.id] || []).slice(); p.shared = isSharedValue(p.shared); });
+    var newIdByOld = {};
+    people.forEach(function (p) { if (p.oldPosId) newIdByOld[p.oldPosId] = p.id; });
+    var posMap = [];
+    POS_STAFF.forEach(function (s) {
+      var nid = newIdByOld[normalizeId(s.oldId)] || RESERVED_BY_OLD_POS_ID[normalizeId(s.oldId)];
+      if (!nid) return;
+      var display = s.name;
+      RESERVED_PEOPLE.forEach(function (r) { if (r.id === nid) display = r.name; });
+      posMap.push({ system: 'POS (real)', oldId: normalizeId(s.oldId), newId: nid, name: display, note: 'Same person on the real POS Staff tab' });
+    });
+    var idMap = prop.map.concat(posMap).concat(TEST_ID_MAP_ROWS.map(function (m) {
+      return { system: m.system, oldId: m.oldId, newId: m.newId, name: m.name, note: m.note };
+    })).sort(function (a, b) {
+      if (a.newId !== b.newId) return a.newId < b.newId ? -1 : 1;
+      return a.system < b.system ? -1 : (a.system > b.system ? 1 : 0);
+    });
+    return {
+      people: people,
+      outlets: DEFAULT_OUTLETS.map(function (o) { return Object.assign({}, o); }),
+      kitchens: DEFAULT_KITCHENS.map(function (k) { return { name: k.name, supplies: k.supplies.slice(), active: k.active, note: k.note, salesOutlet: k.salesOutlet || '' }; }),
+      idMap: idMap,
+      outletMap: OUTLET_ALIASES.map(function (a) { return { oldName: a.oldName, newName: a.newName, note: a.note }; }),
+      rule: prop.rule
+    };
+  }
+
+  /* ---------------- views for other apps ---------------- */
+  function publicPerson(p, outlets, kitchens) {
+    var ex = expandWorkplaces(p, outlets, kitchens);
+    return {
+      id: normalizeId(p.id),
+      name: p.name,
+      role: canonRole(p.role),
+      workplaces: isSuperadmin(p) ? [ALL_WORD] : parseWorkplaces(p.workplaces),
+      allSites: ex.allSites,
+      sites: ex.sites,
+      active: personActive(p),
+      oldPosId: String(p.oldPosId || ''),
+      joinedOn: parseJoinDate(p.joinedOn),
+      jobStatus: cleanText(p.jobStatus, 40),
+      jobTitle: cleanText(p.jobTitle, MAX_JOB_TITLE_LEN),
+      access: parseAccess(p.access),
+      shared: isSharedValue(p.shared)
+    };
+  }
+
+  function loginView(p, outlets, kitchens) {
+    var v = publicPerson(p, outlets, kitchens);
+    v.canManage = canUseCore(p);
+    v.apps = appsFor(p);
+    // shared is already on publicPerson; repeated here so callers see it is part of the login contract.
+    v.shared = isSharedValue(p.shared);
+    return v;
+  }
+
+  /* ---------------- login ---------------- */
+  function sha256Hex(str) {
+    var K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+    function utf8(s) {
+      s = String(s);
+      var b = [];
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        if (c < 0x80) b.push(c);
+        else if (c < 0x800) b.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+        else if (c >= 0xd800 && c <= 0xdbff) {
+          i++;
+          var c2 = 65536 + ((c & 0x3ff) << 10) + (s.charCodeAt(i) & 0x3ff);
+          b.push(0xf0 | (c2 >> 18), 0x80 | ((c2 >> 12) & 0x3f), 0x80 | ((c2 >> 6) & 0x3f), 0x80 | (c2 & 0x3f));
+        } else b.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      }
+      return b;
+    }
+    var bytes = utf8(str);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    for (var hi = 24; hi >= 0; hi -= 8) bytes.push((Math.floor(bitLen / 4294967296) >>> hi) & 0xff);
+    for (var lo = 24; lo >= 0; lo -= 8) bytes.push((bitLen >>> lo) & 0xff);
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var W = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      var t;
+      for (t = 0; t < 16; t++) {
+        var j = off + t * 4;
+        W[t] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+      }
+      for (t = 16; t < 64; t++) {
+        var s0 = rotr(7, W[t - 15]) ^ rotr(18, W[t - 15]) ^ (W[t - 15] >>> 3);
+        var s1 = rotr(17, W[t - 2]) ^ rotr(19, W[t - 2]) ^ (W[t - 2] >>> 10);
+        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+        var S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0;
+      H[3] = (H[3] + d) >>> 0; H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    var hex = '';
+    for (var i = 0; i < 8; i++) hex += ('00000000' + H[i].toString(16)).slice(-8);
+    return hex;
+  }
+
+  function hashPin(pin, salt) {
+    // Keep "00000" as an ID; never treat it as empty.
+    return sha256Hex(String(salt == null ? '' : salt) + String(pin == null ? '' : pin));
+  }
+
+  // Server-side: find the person whose hashed ID matches.
+  function matchLogin(people, pinHash, salt) {
+    var want = String(pinHash || '').trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(want)) return { ok: false, reason: 'wrong' };
+    for (var i = 0; i < (people || []).length; i++) {
+      var p = people[i];
+      var id = normalizeId(p.id);
+      if (!isValidId(id)) continue;
+      if (hashPin(id, salt) !== want) continue;
+      if (!personActive(p)) return { ok: false, reason: 'inactive', error: INACTIVE_MESSAGE };
+      if (!canonRole(p.role)) return { ok: false, reason: 'norole', error: 'This ID has no role yet. Please see your manager.' };
+      return { ok: true, person: p };
+    }
+    return { ok: false, reason: 'wrong' };
+  }
+
+  /* ---------------- ID + PIN login (v8) ---------------- */
+  function isValidPin(v) { return new RegExp('^\\d{' + PIN_LENGTH + '}$').test(String(v == null ? '' : v)); }
+
+  // Stored server-side only (People column L). secret = Script property core_pin_secret.
+  function pinHashFor(secret, id, pin) {
+    return sha256Hex('qcc-pin|' + String(secret == null ? '' : secret) + '|' + normalizeId(id) + '|' + String(pin == null ? '' : pin));
+  }
+
+  // A new PIN: exactly 6 digits, not 000000, typed the same twice (when a second copy is given).
+  function checkNewPin(pin, again) {
+    var p = String(pin == null ? '' : pin);
+    if (!isValidPin(p)) return { ok: false, error: 'PIN must be 6 digits.' };
+    if (p === DEFAULT_PIN) return { ok: false, error: 'Pick a PIN other than 000000.' };
+    if (again != null && String(again) !== p) return { ok: false, error: 'PINs do not match. Try again.' };
+    return { ok: true };
+  }
+
+  /**
+   * Server-side: ID + PIN against the stored hashes. storedHash(id) gives the People column L value
+   * ('' or missing = default PIN 000000). Unknown ID and wrong PIN give the same answer.
+   * Returns { ok, person, mustChange } or { ok:false, reason:'wrong'|'inactive'|'norole' }.
+   */
+  function matchPinLogin(people, id, pin, secret, storedHash) {
+    var want = normalizeId(id);
+    if (!/^\d{5}$/.test(String(id == null ? '' : id).trim()) || !isValidPin(pin)) return { ok: false, reason: 'wrong' };
+    var p = findPerson(people, want);
+    if (!p) return { ok: false, reason: 'wrong' };
+    var stored = String((storedHash && storedHash(want)) || '').trim().toLowerCase();
+    if (!stored) stored = pinHashFor(secret, want, DEFAULT_PIN);
+    if (pinHashFor(secret, want, pin) !== stored) return { ok: false, reason: 'wrong' };
+    if (!personActive(p)) return { ok: false, reason: 'inactive', error: INACTIVE_MESSAGE };
+    if (!canonRole(p.role)) return { ok: false, reason: 'norole', error: 'This ID has no role yet. Please see your manager.' };
+    return { ok: true, person: p, mustChange: String(pin) === DEFAULT_PIN };
+  }
+
+  /* ---------------- session tokens ---------------- */
+  // Token = id.expiresMs.nonce.sig. The signature covers the device and the person's current PIN hash,
+  // so a PIN change or reset ends every token for that ID. Nothing secret is in the token itself.
+  function tokenSig(secret, id, exp, nonce, deviceId, pinHash) {
+    var body = [normalizeId(id), exp, nonce, String(deviceId == null ? '' : deviceId).slice(0, 120), String(pinHash || '')].join('|');
+    return sha256Hex(secret + '|' + sha256Hex(secret + '|' + body));
+  }
+  function makeToken(secret, id, deviceId, pinHash, nonce, nowMs, hours) {
+    var now = nowMs == null ? Date.now() : nowMs;
+    var exp = now + (Number(hours) > 0 ? Number(hours) : SESSION_HOURS) * 3600 * 1000;
+    var n = String(nonce || '').replace(/[^0-9a-f]/gi, '').toLowerCase().slice(0, 32);
+    return { token: [normalizeId(id), exp, n, tokenSig(secret, id, exp, n, deviceId, pinHash)].join('.'), expiresAt: exp };
+  }
+  function parseToken(token) {
+    var m = /^(\d{5})\.(\d{10,16})\.([0-9a-f]{8,32})\.([0-9a-f]{64})$/.exec(String(token == null ? '' : token).trim());
+    if (!m) return null;
+    return { id: m[1], exp: Number(m[2]), nonce: m[3], sig: m[4] };
+  }
+  // pinHashOf(id) = the current stored hash (or the default hash). Returns { ok, id, expiresAt } or { ok:false }.
+  function verifyToken(secret, token, deviceId, pinHashOf, nowMs) {
+    var t = parseToken(token);
+    if (!t || !secret) return { ok: false };
+    var now = nowMs == null ? Date.now() : nowMs;
+    if (!(t.exp > now) || t.exp > now + (SESSION_HOURS + 1) * 3600 * 1000) return { ok: false };
+    if (tokenSig(secret, t.id, t.exp, t.nonce, deviceId, pinHashOf(t.id)) !== t.sig) return { ok: false };
+    return { ok: true, id: t.id, expiresAt: t.exp };
+  }
+
+  function loginErrorText(reason) {
+    if (reason === 'locked') return 'Too many tries. Try again in 5 minutes.';
+    if (reason === 'inactive') return INACTIVE_MESSAGE;
+    if (reason === 'notmanager') return 'Only a Manager or Superadmin can open QCC Core.';
+    if (reason === 'offline') return 'Login needs internet.';
+    if (reason === 'mustchange') return 'Pick your own 6-digit PIN.';
+    if (reason === 'expired') return 'Your login ended. Log in again.';
+    if (reason === 'shortpin') return 'Enter your 6-digit PIN';
+    return 'Wrong ID or PIN. Try again.';
+  }
+
+  function resolveApiUrl(saved) {
+    var raw = String(saved == null ? '' : saved).trim();
+    if (!raw) raw = DEFAULT_API_URL;
+    return raw.replace(/\/+$/, '');
+  }
+
+  function isApiUrlUnset(url) {
+    var u = String(url || '').trim();
+    if (!u) return true;
+    var realTok = ['__', 'CORE_API_URL', '__'].join('');
+    var testTok = ['__', 'TEST_API_URL', '__'].join('');
+    return u.indexOf(realTok) >= 0 || u.indexOf(testTok) >= 0;
+  }
+
+  /* ---------------- time ---------------- */
+  function malaysiaParts(d) {
+    d = d ? new Date(d) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var utc = d.getTime() + d.getTimezoneOffset() * 60000;
+    var local = new Date(utc + TZ_OFFSET_MINUTES * 60000);
+    return {
+      y: local.getFullYear(), m: local.getMonth() + 1, day: local.getDate(),
+      hh: local.getHours(), mm: local.getMinutes(), ss: local.getSeconds()
+    };
+  }
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function malaysiaDateTime(d) {
+    var p = malaysiaParts(d);
+    return p.y + '-' + pad2(p.m) + '-' + pad2(p.day) + ' ' + pad2(p.hh) + ':' + pad2(p.mm);
+  }
+  function formatClock(d) {
+    var p = malaysiaParts(d);
+    var h = p.hh % 12;
+    if (h === 0) h = 12;
+    return h + ':' + pad2(p.mm) + ' ' + (p.hh >= 12 ? 'PM' : 'AM');
+  }
+  function formatNotesDate(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return '';
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return Number(m[3]) + ' ' + (months[Number(m[2]) - 1] || m[2]) + ' ' + m[1];
+  }
+
+  var APP_VERSION = 8;
+  var RELEASE_NOTES = [
+    {
+      version: 8,
+      date: '2026-12-14',
+      notes: [
+        'Login is now your 5-digit ID and then a 6-digit PIN. Everyone starts with PIN 000000.',
+        'If your PIN is 000000, you pick your own PIN (twice) before you can carry on.',
+        'Managers can reset a person\'s PIN to 000000 on the Edit user page.',
+        'Log in once on the home page or Core and the other QCC apps open without asking again (12 hours or until you log out).',
+        'You can type the ID and PIN with your keyboard. Enter submits, Backspace deletes, Esc clears.'
+      ]
+    },
+    {
+      version: 7,
+      date: '2026-12-05',
+      notes: [
+        'Shared IDs: tick Shared ID for a till or region ID that several staff use. Staff type their own name in the app when they record something.',
+        'A Shared ID cannot be a Manager or Superadmin.',
+        'Login now tells the other apps when an ID is shared.'
+      ]
+    },
+    {
+      version: 6,
+      date: '2026-12-05',
+      notes: [
+        'New "App access" for each person. For now the only extra access is Voucher verifier; tick it on the person\'s page.',
+        'Login now also tells the other apps which apps the person can open (POS, Kitchen, Vouchers, Core), for the central home page.',
+        'Test example: Mohd Shafwan (00010) is a Voucher verifier.'
+      ]
+    },
+    {
+      version: 5,
+      date: '2026-12-02',
+      notes: [
+        'Centerpoint is two outlets: Ground Floor and First Floor. The same staff work at both and can rotate during the day.',
+        'Anyone who works at a central kitchen also works at that kitchen\'s sales area (Inanam Central Kitchen → QCC Baked Lab Inanam).',
+        'Bos Nik\'s job title is Director. Windia is Kitchen Supervisor. Nuzlah is Kitchen crew at the Inanam kitchen.'
+      ]
+    },
+    {
+      version: 4,
+      date: '2026-12-02',
+      notes: [
+        'People now have a Job title field, taken from the 28 Nov employee list. This is HR information only.',
+        'Role (system access) still controls what someone can do. A job title such as Director or Admin Specialist does not change their role.'
+      ]
+    },
+    {
+      version: 3,
+      date: '2026-12-02',
+      notes: [
+        'Staff IDs from 00004 follow the 28 Nov employee list (staff-list-original.xls), top to bottom, including the four Inanam kitchen crew.',
+        'Join dates and job status come from that file. Probation staff stay Active.',
+        'People already in Core may have a new ID (00005 onwards) so they match the file order.'
+      ]
+    },
+    {
+      version: 2,
+      date: '2026-12-02',
+      notes: [
+        'The 13 real outlets are now listed under their QCC Baked names, with address and contact number.',
+        'Old POS outlet names (Inanam Capital, IMAGO, and the others) still match the new names, so people and sales can be mapped.',
+        'Proposed staff IDs from 00004 follow Keith\'s 28 Nov employee list, top to bottom.'
+      ]
+    },
+    {
+      version: 1,
+      date: '2026-12-02',
+      notes: [
+        'One shared list of people, outlets and central kitchens for POS, kitchen and HR to use later.',
+        'Users, Role assignments, Outlets and Central kitchens pages for a Manager or Superadmin.',
+        'Each person has one 5-digit ID kept as text, so 00000 stays 00000. The place they work is a separate field.',
+        'TEST only for now. Nothing in POS, kitchen or HR uses this list yet.'
+      ]
+    }
+  ];
+
+  var api = {
+    ID_LENGTH: ID_LENGTH,
+    ID_MAX: ID_MAX,
+    FIRST_NEW_ID: FIRST_NEW_ID,
+    TZ_OFFSET_MINUTES: TZ_OFFSET_MINUTES,
+    TZ_NAME: TZ_NAME,
+    LOGIN_MAX_FAILS: LOGIN_MAX_FAILS,
+    LOGIN_LOCK_MS: LOGIN_LOCK_MS,
+    ID_LOCK_FAILS: ID_LOCK_FAILS,
+    PIN_LENGTH: PIN_LENGTH,
+    DEFAULT_PIN: DEFAULT_PIN,
+    SESSION_HOURS: SESSION_HOURS,
+    isValidPin: isValidPin,
+    pinHashFor: pinHashFor,
+    checkNewPin: checkNewPin,
+    matchPinLogin: matchPinLogin,
+    makeToken: makeToken,
+    parseToken: parseToken,
+    verifyToken: verifyToken,
+    DEFAULT_API_URL: DEFAULT_API_URL,
+    ACTIVE: ACTIVE,
+    LEFT: LEFT,
+    INACTIVE: INACTIVE,
+    INACTIVE_MESSAGE: INACTIVE_MESSAGE,
+    ALL_WORD: ALL_WORD,
+    ROLES: ROLES,
+    ROLE_INFO: ROLE_INFO,
+    ACCESS_VOUCHER_VERIFIER: ACCESS_VOUCHER_VERIFIER,
+    ACCESSES: ACCESSES,
+    APP_RULES: APP_RULES,
+    SEED_ACCESS: SEED_ACCESS,
+    canonAccess: canonAccess,
+    parseAccess: parseAccess,
+    unknownAccess: unknownAccess,
+    accessText: accessText,
+    isSharedValue: isSharedValue,
+    sharedText: sharedText,
+    isManagerOrSuperadminRole: isManagerOrSuperadminRole,
+    hasAccess: hasAccess,
+    canOpenApp: canOpenApp,
+    appsFor: appsFor,
+    BELOW_MANAGER_ROLES: BELOW_MANAGER_ROLES,
+    ROLE_SERVICE_CREW: ROLE_SERVICE_CREW,
+    ROLE_SUPERVISOR: ROLE_SUPERVISOR,
+    ROLE_STOREKEEPER: ROLE_STOREKEEPER,
+    ROLE_KITCHEN_CREW: ROLE_KITCHEN_CREW,
+    ROLE_MANAGER: ROLE_MANAGER,
+    ROLE_SUPERADMIN: ROLE_SUPERADMIN,
+    REGIONS: REGIONS,
+    REGION_CHECK: REGION_CHECK,
+    OUTLET_REGION_CHOICES: OUTLET_REGION_CHOICES,
+    KITCHEN_INANAM: KITCHEN_INANAM,
+    OUTLET_LAB_INANAM: OUTLET_LAB_INANAM,
+    OUTLET_CENTERPOINT_GF: OUTLET_CENTERPOINT_GF,
+    OUTLET_CENTERPOINT_1F: OUTLET_CENTERPOINT_1F,
+    withSalesOutlets: withSalesOutlets,
+    resolvedWorkplaceText: resolvedWorkplaceText,
+    KITCHEN_SEMENYIH: KITCHEN_SEMENYIH,
+    MAX_NAME_LEN: MAX_NAME_LEN,
+    MAX_JOB_TITLE_LEN: MAX_JOB_TITLE_LEN,
+    MAX_PLACE_LEN: MAX_PLACE_LEN,
+    MAX_NOTE_LEN: MAX_NOTE_LEN,
+    DEFAULT_KITCHENS: DEFAULT_KITCHENS,
+    DEFAULT_OUTLETS: DEFAULT_OUTLETS,
+    OUTLET_ALIASES: OUTLET_ALIASES,
+    MAX_ADDRESS_LEN: MAX_ADDRESS_LEN,
+    MAX_CONTACT_LEN: MAX_CONTACT_LEN,
+    RESERVED_PEOPLE: RESERVED_PEOPLE,
+    RESERVED_BY_OLD_POS_ID: RESERVED_BY_OLD_POS_ID,
+    POS_STAFF: POS_STAFF,
+    EMPLOYEE_LIST: EMPLOYEE_LIST,
+    workplaceForEmployee: workplaceForEmployee,
+    TEST_ID_MAP_ROWS: TEST_ID_MAP_ROWS,
+    ID_ORDER_RULE: ID_ORDER_RULE,
+    APP_VERSION: APP_VERSION,
+    RELEASE_NOTES: RELEASE_NOTES,
+    cleanText: cleanText,
+    startsUnsafe: startsUnsafe,
+    sameText: sameText,
+    isTrue: isTrue,
+    isActiveValue: isActiveValue,
+    normalizeId: normalizeId,
+    isValidId: isValidId,
+    padId: padId,
+    highestId: highestId,
+    nextId: nextId,
+    findPerson: findPerson,
+    canonRole: canonRole,
+    isSuperadmin: isSuperadmin,
+    isManagerRole: isManagerRole,
+    isBelowManagerRole: isBelowManagerRole,
+    personActive: personActive,
+    canUseCore: canUseCore,
+    creatableRoles: creatableRoles,
+    canEditPerson: canEditPerson,
+    countActiveSuperadmins: countActiveSuperadmins,
+    canonRegion: canonRegion,
+    parseList: parseList,
+    parseWorkplaces: parseWorkplaces,
+    parseSupplies: parseSupplies,
+    isAllWord: isAllWord,
+    parseJoinDate: parseJoinDate,
+    canonOutletName: canonOutletName,
+    findOutlet: findOutlet,
+    findKitchen: findKitchen,
+    findPlace: findPlace,
+    kitchenSupplies: kitchenSupplies,
+    kitchensFor: kitchensFor,
+    suggestSuppliedBy: suggestSuppliedBy,
+    countPeopleAt: countPeopleAt,
+    expandWorkplaces: expandWorkplaces,
+    placeNameTaken: placeNameTaken,
+    cleanPlaceName: cleanPlaceName,
+    cleanSalesSheetId: cleanSalesSheetId,
+    checkWorkplaces: checkWorkplaces,
+    validatePerson: validatePerson,
+    validateRoleChange: validateRoleChange,
+    validateOutlet: validateOutlet,
+    validateKitchenPlace: validateKitchenPlace,
+    proposeIdOrder: proposeIdOrder,
+    buildSeed: buildSeed,
+    publicPerson: publicPerson,
+    loginView: loginView,
+    sha256Hex: sha256Hex,
+    hashPin: hashPin,
+    matchLogin: matchLogin,
+    loginErrorText: loginErrorText,
+    resolveApiUrl: resolveApiUrl,
+    isApiUrlUnset: isApiUrlUnset,
+    malaysiaDateTime: malaysiaDateTime,
+    formatClock: formatClock,
+    formatNotesDate: formatNotesDate
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  return api;
+})();
+
+
+/**
+ * QCC Core web app. Plain ES5. Booted by CORE_APP.boot({ mode }).
+ * Pages for a Manager or Superadmin: Users, Role assignments, Outlets, Central kitchens.
+ */
+var CORE_APP = (function () {
+  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxQUw9BD_jSmG05yiZOvmHrknQkf_J4_GRNAdpzFObQS4Wnz46HPVMzefnl2mCnUVY/exec';
+  var LS_URL = 'core_api_url';
+  var LS_DEVICE_ID = 'core_device_id';
+  var LS_FAILS = 'core_login_fails';
+  // Shared login with the QCC home page and the other apps (same website). See /workspace/hub/README.md.
+  var SESSION_KEY = 'qcc_session';
+  var SESSION_ENV = 'real';
+  var SESSION_VERSION = 2;
+
+  var mode = 'standalone';
+  var clockTimer = null;
+  var state = {
+    screen: 'login',
+    pin: '',
+    step: 'id',       // 'id' -> 'pin' -> ('new' -> 'new2' when the PIN is still 000000)
+    loginId: '',
+    loginPin: '',
+    newPin: '',
+    loginBusy: false,
+    pinResetAsk: false,
+    user: null,
+    deviceId: '',
+    apiUrl: '',
+    salt: '',
+    online: typeof navigator === 'undefined' ? true : navigator.onLine,
+    whatsnew: false,
+    users: [],
+    nextId: '',
+    creatableRoles: [],
+    userPlaces: { outlets: [], kitchens: [] },
+    usersFilter: { q: '', role: '', status: 'Active' },
+    userForm: null,
+    userSaving: false,
+    rolesFilter: { q: '', role: '' },
+    roleConfirm: null,
+    roleSaving: false,
+    outlets: [],
+    kitchens: [],
+    outletForm: null,
+    outletSaving: false,
+    kitchenForm: null,
+    kitchenSaving: false
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function escapeAttr(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function escapeHtml(s) { return escapeAttr(s).replace(/'/g, '&#39;'); }
+  function setText(id, t) { var el = $(id); if (el) el.textContent = t || ''; }
+  function show(el, on) { if (el) el.hidden = !on; }
+  function val(id) { var el = $(id); return el ? String(el.value || '') : ''; }
+
+  function setBanner(kind, text) {
+    var b = $('banner');
+    if (!b) return;
+    if (!text) { b.className = 'banner'; b.textContent = ''; return; }
+    b.className = 'banner on ' + kind;
+    b.textContent = text;
+  }
+
+  function updateOnlineBanner() {
+    if (state.online) setBanner('', '');
+    else setBanner('warn', 'No internet. You can read what is already on screen, but you cannot log in or save.');
+  }
+
+  /* ---------- storage ---------- */
+  function loadPersisted() {
+    try {
+      state.apiUrl = localStorage.getItem(LS_URL) || '';
+      state.deviceId = localStorage.getItem(LS_DEVICE_ID) || '';
+    } catch (e) {}
+    if (!state.deviceId) {
+      state.deviceId = 'dev-' + Date.now().toString(16) + '-' + Math.random().toString(16).slice(2);
+      try { localStorage.setItem(LS_DEVICE_ID, state.deviceId); } catch (e2) {}
+    }
+  }
+
+  /* ---------- API ---------- */
+  function canGas() {
+    return mode !== 'standalone' && typeof google !== 'undefined' && google.script && google.script.run;
+  }
+  function apiUrl() {
+    return QCC.resolveApiUrl(state.apiUrl || localStorage.getItem(LS_URL) || DEFAULT_API_URL);
+  }
+  function isApiReady() {
+    return canGas() || !QCC.isApiUrlUnset(apiUrl());
+  }
+  // A page action that comes back "login ended" (token expired, PIN reset, logged out everywhere) goes to the login screen.
+  function api(action, payload) {
+    return apiRaw(action, payload).then(function (res) {
+      if (res && !res.ok && state.user && action !== 'checkLogin' && action !== 'changePin' && action !== 'checkSession' &&
+          (res.reason === 'expired' || res.reason === 'inactive' || res.reason === 'norole')) {
+        doLogout(res.reason === 'expired' ? QCC.loginErrorText('expired') : (res.error || QCC.loginErrorText(res.reason)));
+      }
+      return res;
+    });
+  }
+  function apiRaw(action, payload) {
+    payload = payload || {};
+    if (canGas()) return gasRun(action, payload);
+    var url = apiUrl();
+    if (!url || QCC.isApiUrlUnset(url)) return Promise.reject(new Error('Sheet link not set yet'));
+    if (action === 'getConfig' || action === 'config' || action === 'ping') {
+      var q = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=' + encodeURIComponent(action === 'getConfig' ? 'config' : action);
+      return fetch(q, { method: 'GET', credentials: 'omit' }).then(readJson);
+    }
+    var body = {};
+    Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
+    body.action = action;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      credentials: 'omit'
+    }).then(readJson);
+  }
+  function readJson(res) {
+    return res.text().then(function (t) {
+      try { return JSON.parse(t); }
+      catch (e) { throw new Error('Unexpected response from the server'); }
+    });
+  }
+  var GAS_ACTIONS = ['checkLogin', 'changePin', 'checkSession', 'resetPin', 'listUsers', 'saveUser', 'setRole', 'listPlaces', 'saveOutlet', 'saveKitchen'];
+  function gasRun(action, payload) {
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      if (action === 'getConfig' || action === 'config' || action === 'ping') runner.getConfig();
+      else if (action === 'login') runner.checkLogin(payload);
+      else if (GAS_ACTIONS.indexOf(action) >= 0) runner[action](payload);
+      else reject(new Error('Unknown action'));
+    });
+  }
+  function shortErr(err) {
+    var m = String(err && err.message ? err.message : err || 'Something went wrong');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'No internet';
+    return m;
+  }
+  function authPayload(extra) {
+    var p = { token: state.user && state.user.token, deviceId: (state.user && state.user.deviceId) || state.deviceId };
+    if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; });
+    return p;
+  }
+
+  function refreshConfig() {
+    if (!isApiReady()) return Promise.resolve(false);
+    return api('getConfig').then(function (res) {
+      if (res && res.ok && res.pinSalt) { state.salt = res.pinSalt; return true; }
+      return false;
+    }).catch(function () { return false; });
+  }
+
+  /* ---------- login ---------- */
+  function loginFails() {
+    try { return JSON.parse(localStorage.getItem(LS_FAILS) || '{"n":0,"until":0}'); } catch (e) { return { n: 0, until: 0 }; }
+  }
+  function writeFails(rec) { try { localStorage.setItem(LS_FAILS, JSON.stringify(rec)); } catch (e) {} }
+  function isLocked() {
+    var rec = loginFails();
+    if (rec.until && Date.now() >= rec.until) { writeFails({ n: 0, until: 0 }); return false; }
+    return !!(rec.until && Date.now() < rec.until);
+  }
+  function bumpLock() {
+    var rec = loginFails();
+    rec.n = (rec.n || 0) + 1;
+    if (rec.n >= QCC.LOGIN_MAX_FAILS) {
+      rec.until = Date.now() + QCC.LOGIN_LOCK_MS;
+      rec.n = 0;
+    }
+    writeFails(rec);
+  }
+  function clearLock() { writeFails({ n: 0, until: 0 }); }
+
+  /* ---------- ID + PIN pad (two steps, plus "pick your own PIN" when it is still 000000) ---------- */
+  function stepLength() { return state.step === 'id' ? QCC.ID_LENGTH : QCC.PIN_LENGTH; }
+  var STEP_PROMPTS = {
+    id: 'Manager or Superadmin: enter your 5-digit employee ID',
+    pin: 'Enter your 6-digit PIN',
+    'new': 'Your PIN is 000000. Pick your own 6-digit PIN.',
+    new2: 'Enter the new PIN again'
+  };
+  function renderPinDots() {
+    var wrap = $('pin-dots');
+    if (!wrap) return;
+    var n = stepLength();
+    var spans = wrap.querySelectorAll('span');
+    if (spans.length !== n) {
+      var h = '';
+      for (var k = 0; k < n; k++) h += '<span></span>';
+      wrap.innerHTML = h;
+      spans = wrap.querySelectorAll('span');
+    }
+    wrap.setAttribute('aria-label', state.step === 'id' ? 'Employee ID' : 'PIN');
+    wrap.setAttribute('data-step', state.step);
+    for (var i = 0; i < spans.length; i++) spans[i].className = i < state.pin.length ? 'on' : '';
+    setText('login-prompt', STEP_PROMPTS[state.step] || STEP_PROMPTS.id);
+    var who = $('login-who');
+    if (who) {
+      who.hidden = state.step === 'id';
+      who.textContent = state.step === 'id' ? '' : 'ID ' + state.loginId;
+    }
+    var back = $('btn-login-back');
+    if (back) back.hidden = state.step === 'id';
+  }
+
+  function setStep(step, keepError) {
+    state.step = step;
+    state.pin = '';
+    if (step === 'id') { state.loginId = ''; state.loginPin = ''; state.newPin = ''; }
+    if (!keepError) setText('e-login', '');
+    renderPinDots();
+  }
+
+  function pinKey(d) {
+    if (state.loginBusy || state.pin.length >= stepLength()) return;
+    state.pin += d;
+    setText('e-login', '');
+    setText('ok-login', '');
+    renderPinDots();
+    if (state.pin.length === stepLength()) submitPin();
+  }
+  function pinDel() { if (state.loginBusy) return; state.pin = state.pin.slice(0, -1); setText('e-login', ''); renderPinDots(); }
+  function pinClear() { if (state.loginBusy) return; state.pin = ''; setText('e-login', ''); renderPinDots(); }
+
+  function loginFailText(res) {
+    if (res && res.reason === 'locked') return QCC.loginErrorText('locked');
+    if (res && (res.reason === 'inactive' || res.reason === 'norole')) return res.error || QCC.loginErrorText(res.reason);
+    return QCC.loginErrorText('wrong');
+  }
+
+  function submitPin() {
+    var typed = state.pin;
+    if (typed.length !== stepLength()) { setText('e-login', state.step === 'id' ? 'Enter your 5-digit employee ID' : QCC.loginErrorText('shortpin')); return; }
+    setText('ok-login', '');
+    if (state.step === 'id') { state.loginId = typed; setStep('pin'); return; }
+    if (state.step === 'new') {
+      var chk = QCC.checkNewPin(typed);
+      if (!chk.ok) { state.pin = ''; renderPinDots(); setText('e-login', chk.error); return; }
+      state.newPin = typed;
+      setStep('new2');
+      return;
+    }
+    if (state.step === 'new2') {
+      if (typed !== state.newPin) { state.newPin = ''; setStep('new', true); setText('e-login', 'PINs do not match. Try again.'); return; }
+      sendLogin('changePin', { id: state.loginId, pin: state.loginPin, newPin: state.newPin, newPin2: typed, deviceId: state.deviceId });
+      return;
+    }
+    // step 'pin'
+    state.loginPin = typed;
+    sendLogin('checkLogin', { id: state.loginId, pin: typed, deviceId: state.deviceId });
+  }
+
+  function sendLogin(action, payload) {
+    state.pin = '';
+    renderPinDots();
+    if (isLocked()) { setStep('id', true); setText('e-login', QCC.loginErrorText('locked')); return; }
+    if (!state.online) { setText('e-login', QCC.loginErrorText('offline')); return; }
+    if (!isApiReady()) { setText('e-login', 'Sheet link not set yet'); return; }
+    state.loginBusy = true;
+    setText('e-login', '');
+    setText('ok-login', 'Checking…');
+    apiRaw(action, payload).then(function (res) {
+      state.loginBusy = false;
+      setText('ok-login', '');
+      if (res && res.reason === 'mustchange') { setStep('new'); return; }
+      if (res && res.reason === 'newpin') { state.newPin = ''; setStep('new', true); setText('e-login', res.error); return; }
+      if (!res || !res.ok) {
+        if (!res || (res.reason !== 'locked' && res.reason !== 'inactive' && res.reason !== 'norole')) bumpLock();
+        setStep('id', true); // unknown ID and wrong PIN look the same, so start again from the ID
+        setText('e-login', loginFailText(res));
+        return;
+      }
+      clearLock();
+      if (!QCC.canUseCore(res)) {
+        // A good login for someone who cannot open Core still works in the other apps.
+        writeSharedSession(res);
+        setStep('id', true);
+        setText('e-login', QCC.loginErrorText('notmanager'));
+        return;
+      }
+      if (res.pinChanged) setText('ok-login', 'PIN saved.');
+      enterSession(res, true);
+    }).catch(function (err) {
+      state.loginBusy = false;
+      setText('ok-login', '');
+      setStep('id', true);
+      setText('e-login', shortErr(err));
+    });
+  }
+
+  /* ---------- shared login (qcc_session v2): never holds the PIN or a PIN hash, only Core's token ---------- */
+  function writeSharedSession(res) {
+    if (mode !== 'standalone' || !res || !res.token) return;
+    var now = Date.now();
+    var rec = {
+      v: SESSION_VERSION, env: SESSION_ENV,
+      id: String(res.id || ''), name: String(res.name || ''), role: String(res.role || ''), jobTitle: String(res.jobTitle || ''),
+      access: Array.isArray(res.access) ? res.access : [], apps: Array.isArray(res.apps) ? res.apps : [],
+      sites: Array.isArray(res.sites) ? res.sites : [], shared: !!res.shared,
+      token: String(res.token), deviceId: String(res.deviceId || state.deviceId),
+      createdAt: now, expiresAt: Number(res.expiresAt) || (now + QCC.SESSION_HOURS * 3600000)
+    };
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(rec)); } catch (e) {}
+  }
+  function readSharedSession() {
+    if (mode !== 'standalone') return null;
+    try {
+      var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (!s || s.v !== SESSION_VERSION || s.env !== SESSION_ENV || !s.token || !s.deviceId) return null;
+      if (!(Number(s.expiresAt) > Date.now())) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function clearSharedSession() {
+    if (mode !== 'standalone') return;
+    try {
+      var s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      // Only our kind (TEST or REAL); a v1 session is old and is removed too.
+      if (!s || s.env === SESSION_ENV || s.v !== SESSION_VERSION) localStorage.removeItem(SESSION_KEY);
+    } catch (e) { try { localStorage.removeItem(SESSION_KEY); } catch (e2) {} }
+  }
+
+  // Logged in already on the home page or another app: check the token with Core, then go straight in.
+  function tryShared() {
+    var s = readSharedSession();
+    if (!s || !state.online || !isApiReady()) return Promise.resolve(false);
+    setText('ok-login', 'Checking your login…');
+    return apiRaw('checkSession', { token: s.token, deviceId: s.deviceId }).then(function (res) {
+      setText('ok-login', '');
+      if (!res || !res.ok) {
+        if (res && res.reason) clearSharedSession();
+        return false;
+      }
+      if (!QCC.canUseCore(res)) { setText('e-login', QCC.loginErrorText('notmanager')); return false; }
+      if (state.user) return true;
+      enterSession(res, false);
+      return true;
+    }).catch(function () { setText('ok-login', ''); return false; });
+  }
+
+  function enterSession(found, fresh) {
+    state.pin = '';
+    state.step = 'id';
+    state.loginId = '';
+    state.loginPin = '';
+    state.newPin = '';
+    renderPinDots();
+    state.user = { id: found.id, name: found.name, role: found.role, active: true, token: found.token, deviceId: found.deviceId || state.deviceId };
+    if (fresh) writeSharedSession(found);
+    resetLists();
+    showScreen('home');
+  }
+
+  function resetLists() {
+    state.users = [];
+    state.nextId = '';
+    state.userForm = null;
+    state.roleConfirm = null;
+    state.outlets = [];
+    state.kitchens = [];
+    state.outletForm = null;
+    state.kitchenForm = null;
+    state.usersFilter = { q: '', role: '', status: 'Active' };
+    state.rolesFilter = { q: '', role: '' };
+  }
+
+  function doLogout(message) {
+    state.user = null;
+    state.pin = '';
+    state.step = 'id';
+    state.loginId = '';
+    state.loginPin = '';
+    state.newPin = '';
+    clearSharedSession(); // log out of every QCC app on this phone
+    resetLists(); // people are not kept on the device after log out
+    setText('ok-login', '');
+    setText('e-login', typeof message === 'string' ? message : '');
+    showScreen('login');
+  }
+
+  /* ---------- screens ---------- */
+  function showScreen(name) {
+    state.screen = name;
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) {
+      screens[i].classList.toggle('on', screens[i].id === 'screen-' + name);
+    }
+    renderTopbars();
+    if (name === 'login') renderLogin();
+    if (name === 'home') renderHome();
+    if (name === 'users') { state.userForm = null; state.userSaving = false; loadUsers(); }
+    if (name === 'roles') { state.roleConfirm = null; loadRoles(); }
+    if (name === 'outlets') { state.outletForm = null; state.outletSaving = false; loadPlaces('outlets'); }
+    if (name === 'kitchens') { state.kitchenForm = null; state.kitchenSaving = false; loadPlaces('kitchens'); }
+  }
+
+  function renderTopbar(id) {
+    var el = $(id);
+    if (!el) return;
+    var user = state.user;
+    var brand = '<span class="brand">QCC Core</span>';
+    var meta = '<span class="meta"><span class="dot' + (state.online ? '' : ' off') + '"></span>' + (state.online ? 'Online' : 'Offline') + '</span>';
+    var right = user ? '<span class="spacer"></span><button type="button" class="ghost" data-act="logout">Log out</button>' : '';
+    var clock = '<span class="id-item idclock"><i>Time</i><b id="live-clock-' + escapeAttr(id) + '">' + escapeHtml(QCC.formatClock(new Date())) + '</b></span>';
+    var idbar = '';
+    if (user) {
+      idbar = '<div class="idbar">' +
+        '<span class="id-item"><i>Name</i><b>' + escapeHtml(user.name) + '</b></span>' +
+        '<span class="id-item"><i>ID</i><b>' + escapeHtml(user.id) + '</b></span>' +
+        '<span class="id-item"><i>Role</i><b>' + escapeHtml(user.role) + '</b></span>' +
+        clock + '</div>';
+    }
+    el.innerHTML = '<div class="topbar-main">' + brand + meta + right + '</div>' + idbar;
+  }
+
+  function renderTopbars() {
+    ['login', 'home', 'users', 'roles', 'outlets', 'kitchens'].forEach(function (n) { renderTopbar('topbar-' + n); });
+    tickClocks();
+  }
+
+  function tickClocks() {
+    var t = QCC.formatClock(new Date());
+    var nodes = document.querySelectorAll('[id^="live-clock-"]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = t;
+  }
+
+  function renderLogin() {
+    var urlWrap = $('setup-url-wrap');
+    var showUrl = mode === 'standalone' && QCC.isApiUrlUnset(apiUrl());
+    if (urlWrap) urlWrap.style.display = showUrl ? 'block' : 'none';
+    renderPinDots();
+    renderWhatsNew();
+  }
+
+  function renderWhatsNew() {
+    var box = $('whatsnew');
+    if (!box) return;
+    box.hidden = !state.whatsnew;
+    if (!state.whatsnew) return;
+    var html = '';
+    QCC.RELEASE_NOTES.forEach(function (n) {
+      html += '<div class="whatsnew-ver"><h3>Version ' + escapeHtml(n.version) + (n.date ? ' · ' + escapeHtml(QCC.formatNotesDate(n.date)) : '') + '</h3><ul>';
+      (n.notes || []).forEach(function (t) { html += '<li>' + escapeHtml(t) + '</li>'; });
+      html += '</ul></div>';
+    });
+    $('whatsnew-list').innerHTML = html;
+  }
+
+  function renderHome() {
+    setText('e-home', '');
+    if ($('home-title')) $('home-title').textContent = 'QCC Core';
+  }
+
+  function backHome() { showScreen('home'); }
+
+  function needOnline(errId, what) {
+    if (state.online) return false;
+    setText(errId, what + ' needs internet');
+    return true;
+  }
+
+  /* ---------- helpers for forms ---------- */
+  function actorForCheck() {
+    return state.user ? { id: state.user.id, role: state.user.role, active: true } : null;
+  }
+
+  function peopleForCheck() {
+    return (state.users || []).map(function (u) {
+      return { id: u.id, name: u.name, role: u.role, workplaces: (u.workplaces || []).join(', '), active: u.active, oldPosId: u.oldPosId, joinedOn: u.joinedOn, jobStatus: u.jobStatus, jobTitle: u.jobTitle, access: u.access || [], shared: !!u.shared };
+    });
+  }
+
+  function outletsForCheck() {
+    return (state.userPlaces.outlets || []).map(function (o) { return { name: o.name, region: o.region, active: o.active }; });
+  }
+  function kitchensForCheck() {
+    return (state.userPlaces.kitchens || []).map(function (k) { return { name: k.name, supplies: k.supplies, active: k.active }; });
+  }
+
+  function showFieldErrors(prefix, fields, errors) {
+    errors = errors || {};
+    Object.keys(fields).forEach(function (field) {
+      var msg = errors[field] || '';
+      setText(prefix + field, msg);
+      var el = $(fields[field]);
+      if (el) el.classList.toggle('err', !!msg);
+    });
+  }
+
+  function clearFieldErrors(prefix, fields, extraIds) {
+    Object.keys(fields).forEach(function (field) {
+      setText(prefix + field, '');
+      var el = $(fields[field]);
+      if (el) el.classList.remove('err');
+    });
+    (extraIds || []).forEach(function (id) { setText(id, ''); });
+  }
+
+  function statusBadge(active, onWord, offWord) {
+    return active ? escapeHtml(onWord || 'Active') : '<span class="badge">' + escapeHtml(offWord || 'Inactive') + '</span>';
+  }
+
+  /* ---------- users ---------- */
+  var USER_FIELDS = { name: 'user-name', role: 'user-role', jobTitle: 'user-job-title', access: 'user-access', workplaces: 'user-workplaces', shared: 'user-shared', active: 'user-active' };
+
+  function userFormOpen() { return !!(state.userForm && state.userForm.mode); }
+
+  function showUsersMode() {
+    var open = userFormOpen();
+    var page = $('users-page');
+    if (page) page.classList.toggle('form-open', open);
+    show($('users-list-view'), !open);
+    show($('form-user'), open);
+    var title = $('users-title');
+    if (title) title.textContent = open ? (state.userForm.mode === 'edit' ? 'Edit user' : 'New user') : 'Users';
+    show($('users-hint'), !open);
+  }
+
+  function loadUsers() {
+    setText('e-users', '');
+    if (!userFormOpen()) setText('ok-users', '');
+    renderUsersFilters();
+    showUsersMode();
+    if (!state.online) {
+      if (!state.users.length) setText('e-users', 'Users needs internet');
+      else { renderUsersList(); setText('e-users', 'Offline. This is the list from when you last looked. You cannot save.'); }
+      return;
+    }
+    if (!state.users.length && $('users-table')) $('users-table').innerHTML = '<p class="hint">Loading…</p>';
+    api('listUsers', authPayload()).then(function (res) {
+      if (!res || !res.ok) { setText('e-users', (res && res.error) || 'Could not load'); return; }
+      applyUsersResponse(res);
+      if (!userFormOpen()) renderUsersList();
+    }).catch(function (err) { setText('e-users', shortErr(err)); });
+  }
+
+  function applyUsersResponse(res) {
+    state.users = res.users || [];
+    state.nextId = res.nextId || '';
+    state.creatableRoles = res.creatableRoles || [];
+    state.userPlaces = res.places || { outlets: [], kitchens: [] };
+  }
+
+  function applyUsersFilter(rows) {
+    var f = state.usersFilter;
+    var q = String(f.q || '').trim().toLowerCase();
+    return (rows || []).filter(function (u) {
+      if (f.role && u.role !== f.role) return false;
+      if (f.status === 'Active' && !u.active) return false;
+      if (f.status === 'Left' && u.active) return false;
+      if (q) {
+        var blob = (u.id + ' ' + u.name + ' ' + u.role + ' ' + u.workplaceText + ' ' + u.oldPosId + ' ' + (u.joinedOn || '') + ' ' + (u.jobStatus || '') + ' ' + (u.jobTitle || '') + ' ' + (u.access || []).join(' ')).toLowerCase();
+        if (blob.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderUsersFilters() {
+    var el = $('users-filters');
+    if (!el) return;
+    var f = state.usersFilter;
+    var roles = ['<option value="">All roles</option>'].concat(QCC.ROLES.map(function (r) {
+      return '<option value="' + escapeAttr(r) + '"' + (f.role === r ? ' selected' : '') + '>' + escapeHtml(r) + '</option>';
+    }));
+    var statuses = ['Active', 'Left', 'All'].map(function (s) {
+      return '<option value="' + s + '"' + (f.status === s ? ' selected' : '') + '>' + (s === 'All' ? 'Active and Left' : s) + '</option>';
+    });
+    el.innerHTML =
+      '<label class="field">Search<input type="search" id="users-q" data-act="users-q" placeholder="Name, ID or place" value="' + escapeAttr(f.q) + '"></label>' +
+      '<label class="field">Role<select data-act="users-role">' + roles.join('') + '</select></label>' +
+      '<label class="field">Show<select data-act="users-status">' + statuses.join('') + '</select></label>';
+  }
+
+  function usersTable(rows) {
+    if (!rows || !rows.length) return '<p class="empty">No people match.</p>';
+    var html = '<table class="data"><thead><tr><th>ID</th><th>Name</th><th>Role (access)</th><th>Job title</th><th>App access</th><th>Works at</th><th>Status</th><th>Join date</th><th>Job status</th><th>Old POS ID</th></tr></thead><tbody>';
+    rows.forEach(function (u) {
+      var cls = (u.canEdit ? ' row-link' : ' locked') + (u.active ? '' : ' inactive');
+      html += '<tr class="' + cls.trim() + '"' + (u.canEdit ? ' data-act="user-edit" data-id="' + escapeAttr(u.id) + '"' : '') + '>' +
+        '<td class="mono">' + escapeHtml(u.id) + '</td>' +
+        '<td><b>' + escapeHtml(u.name) + '</b>' + (u.shared ? ' <span class="badge">Shared</span>' : '') + (u.canEdit ? '' : ' <span class="badge">Locked</span>') + '</td>' +
+        '<td>' + escapeHtml(u.role) + '</td>' +
+        '<td>' + escapeHtml(u.jobTitle || '') + '</td>' +
+        '<td>' + escapeHtml((u.access || []).join(', ')) + '</td>' +
+        '<td>' + escapeHtml(u.workplaceText) + '</td>' +
+        '<td>' + statusBadge(u.active, 'Active', 'Left') + '</td>' +
+        '<td class="mono">' + escapeHtml(u.joinedOn || '') + '</td>' +
+        '<td>' + escapeHtml(u.jobStatus || '') + '</td>' +
+        '<td class="mono">' + escapeHtml(u.oldPosId || '') + '</td>' +
+        '</tr>';
+    });
+    return html + '</tbody></table>';
+  }
+
+  function renderUsersList() {
+    var el = $('users-table');
+    if (el) el.innerHTML = usersTable(applyUsersFilter(state.users));
+  }
+
+  function selectedWorkplaces() {
+    var out = [];
+    var boxes = document.querySelectorAll('#user-workplaces input[type="checkbox"]');
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].checked) out.push(boxes[i].getAttribute('data-wp'));
+    }
+    return out;
+  }
+
+  // Extra app access tick boxes (one per QCC.ACCESSES entry, so a new access appears here by itself).
+  function renderUserAccess(selected) {
+    var box = $('user-access');
+    if (!box) return;
+    var have = QCC.parseAccess(selected || []);
+    var html = '';
+    QCC.ACCESSES.forEach(function (a) {
+      html += '<label class="check-row"><input type="checkbox" data-access="' + escapeAttr(a) + '"' +
+        (have.indexOf(a) >= 0 ? ' checked' : '') + '> ' + escapeHtml(a) + '</label>';
+    });
+    box.innerHTML = html;
+  }
+
+  function selectedAccess() {
+    var out = [];
+    var boxes = document.querySelectorAll('#user-access input[type="checkbox"]');
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].checked) out.push(boxes[i].getAttribute('data-access'));
+    }
+    return out;
+  }
+
+  function renderUserWorkplaces(role, selected, keepInactive) {
+    var box = $('user-workplaces');
+    if (!box) return;
+    selected = selected || [];
+    keepInactive = (keepInactive || []).map(function (x) { return String(x).toLowerCase(); });
+    var label = $('user-wp-label');
+    if (role === QCC.ROLE_SUPERADMIN) {
+      if (label) label.hidden = true;
+      box.innerHTML = '<p class="hint">A Superadmin works at all sites.</p>';
+      return;
+    }
+    if (label) label.hidden = false;
+    var isSel = function (name) { return selected.some(function (s) { return QCC.sameText(s, name); }); };
+    var html = '';
+    if (role === QCC.ROLE_MANAGER) {
+      html += '<label class="check-row"><input type="checkbox" data-wp="' + QCC.ALL_WORD + '"' + (isSel(QCC.ALL_WORD) ? ' checked' : '') + '> All sites</label>';
+    }
+    var group = function (title, list) {
+      var items = list.filter(function (p) { return p.active || keepInactive.indexOf(p.name.toLowerCase()) >= 0; });
+      if (!items.length) return '';
+      var h = '<p class="check-title">' + title + '</p>';
+      items.forEach(function (p) {
+        h += '<label class="check-row"><input type="checkbox" data-wp="' + escapeAttr(p.name) + '"' + (isSel(p.name) ? ' checked' : '') + '> ' +
+          escapeHtml(p.name) + (p.active ? '' : ' <span class="badge">Inactive</span>') + '</label>';
+      });
+      return h;
+    };
+    html += group('Outlets', state.userPlaces.outlets || []);
+    html += group('Central kitchens', state.userPlaces.kitchens || []);
+    box.innerHTML = html;
+  }
+
+  function fillUserForm(user) {
+    var adding = !user;
+    $('user-form-title').textContent = adding ? 'New user' : 'Edit user';
+    $('user-id').value = adding ? (state.nextId || '') : user.id;
+    $('user-id-hint').textContent = adding
+      ? (state.nextId ? 'The next free ID. It is given in order and cannot be changed.' : 'No free ID left')
+      : 'The ID cannot be changed. A person keeps it for life, even if they leave.';
+    $('user-name').value = adding ? '' : user.name;
+    var roleSel = $('user-role');
+    var roles = adding ? state.creatableRoles : QCC.ROLES;
+    var html = adding ? '<option value="">Pick a role</option>' : '';
+    roles.forEach(function (r) { html += '<option value="' + escapeAttr(r) + '">' + escapeHtml(r) + '</option>'; });
+    roleSel.innerHTML = html;
+    roleSel.value = adding ? '' : user.role;
+    roleSel.disabled = !adding;
+    $('user-role-hint').textContent = adding
+      ? (state.user && state.user.role === QCC.ROLE_SUPERADMIN ? '' : 'Only a Superadmin can add a Manager or Superadmin. Role controls access, not the job title.')
+      : 'To change the role, use Role assignments. Job title can be edited here; it does not change access.';
+    var jt = $('user-job-title');
+    if (jt) jt.value = adding ? '' : (user.jobTitle || '');
+    renderUserAccess(adding ? [] : user.access);
+    var sh = $('user-shared');
+    if (sh) sh.checked = adding ? false : !!user.shared;
+    var keep = adding ? [] : (user.workplaces || []);
+    renderUserWorkplaces(adding ? '' : user.role, adding ? [] : (user.workplaces || []), keep);
+    $('user-active').checked = adding ? true : user.active;
+    $('user-active').disabled = !adding && !!user.isSelf;
+    show($('user-active-row'), !adding);
+    show($('user-dup-row'), false);
+    $('user-dup').checked = false;
+    clearFieldErrors('e-user-', USER_FIELDS, ['e-user-form', 'ok-user-form']);
+    state.pinResetAsk = false;
+    setText('e-user-pin', '');
+    setText('ok-user-pin', '');
+    renderPinReset();
+    var saveBtn = $('btn-user-save');
+    if (saveBtn) saveBtn.disabled = !!state.userSaving;
+  }
+
+  /* ---------- Reset PIN to 000000 (edit form only, on-page confirm, no popup) ---------- */
+  function formUser() {
+    var f = state.userForm;
+    return f && f.mode === 'edit' ? findBy(state.users, 'id', f.id) : null;
+  }
+  function renderPinReset() {
+    var u = formUser();
+    var row = $('user-pin-row');
+    if (!row) return;
+    var can = !!(u && u.canResetPin !== false);
+    row.hidden = !can;
+    if (!can) return;
+    setText('user-pin-hint', u.pinDefault === true
+      ? 'PIN is still 000000. ' + (u.shared ? 'The first person to log in on this shared ID picks the PIN.' : 'They pick their own PIN at their next login.')
+      : 'They have their own PIN. Reset it if they forgot it.');
+    var ask = $('pin-reset-confirm');
+    if (ask) ask.hidden = !state.pinResetAsk;
+    setText('pin-reset-q', 'Reset the PIN for ' + u.name + ' (' + u.id + ') to 000000? They will be logged out of all apps and must pick a new PIN.');
+    var btn = $('btn-pin-reset');
+    if (btn) btn.hidden = !!state.pinResetAsk;
+  }
+  function askPinReset() {
+    setText('e-user-pin', '');
+    setText('ok-user-pin', '');
+    if (!formUser()) return;
+    state.pinResetAsk = true;
+    renderPinReset();
+  }
+  function doPinReset() {
+    var u = formUser();
+    if (!u || state.userSaving) return;
+    if (needOnline('e-user-pin', 'Resetting a PIN')) return;
+    var yes = $('btn-pin-reset-yes');
+    if (yes) yes.disabled = true;
+    setText('ok-user-pin', 'Resetting…');
+    api('resetPin', authPayload({ id: u.id })).then(function (res) {
+      if (yes) yes.disabled = false;
+      state.pinResetAsk = false;
+      if (!res || !res.ok) { setText('ok-user-pin', ''); renderPinReset(); setText('e-user-pin', (res && res.error) || 'Could not reset the PIN'); return; }
+      applyUsersResponse(res);
+      renderPinReset();
+      var r = res.pinReset || {};
+      setText('ok-user-pin', 'PIN for ' + (r.name || u.name) + ' is now 000000. They pick a new PIN at their next login.');
+      if (r.self) doLogout('Your PIN is now 000000. Log in and pick a new one.');
+    }).catch(function (err) {
+      if (yes) yes.disabled = false;
+      setText('ok-user-pin', '');
+      setText('e-user-pin', shortErr(err));
+    });
+  }
+
+  function openUserForm(user) {
+    if (user && !user.canEdit) { setText('e-users', 'Only a Superadmin can change a Manager or Superadmin.'); return; }
+    state.userForm = user ? { mode: 'edit', id: user.id } : { mode: 'add', id: '' };
+    setText('e-users', '');
+    setText('ok-users', '');
+    showUsersMode();
+    fillUserForm(user || null);
+    var page = $('users-page');
+    if (page) page.scrollTop = 0;
+    var nm = $('user-name');
+    if (nm && nm.focus) nm.focus();
+  }
+
+  function closeUserForm() {
+    state.userForm = null;
+    state.userSaving = false;
+    showUsersMode();
+    renderUsersFilters();
+    renderUsersList();
+  }
+
+  function readUserForm() {
+    var form = state.userForm || {};
+    var role = form.mode === 'edit' ? val('user-role') : val('user-role');
+    return {
+      id: form.id || '',
+      name: val('user-name').trim(),
+      role: role,
+      workplaces: role === QCC.ROLE_SUPERADMIN ? [QCC.ALL_WORD] : selectedWorkplaces(),
+      active: !!($('user-active') && $('user-active').checked),
+      allowDuplicateName: !!($('user-dup') && $('user-dup').checked),
+      jobTitle: val('user-job-title'),
+      access: selectedAccess(),
+      shared: !!($('user-shared') && $('user-shared').checked)
+    };
+  }
+
+  function saveUser() {
+    var form = state.userForm;
+    if (!form || state.userSaving) return;
+    clearFieldErrors('e-user-', USER_FIELDS, ['e-user-form', 'ok-user-form']);
+    setText('ok-users', '');
+    if (needOnline('e-user-form', 'Saving a user')) return;
+    var input = readUserForm();
+    var check = QCC.validatePerson({
+      mode: form.mode, id: form.id, name: input.name, role: input.role, jobTitle: input.jobTitle,
+      workplaces: input.workplaces, active: input.active, allowDuplicateName: input.allowDuplicateName, access: input.access, shared: input.shared
+    }, { actor: actorForCheck(), people: peopleForCheck(), outlets: outletsForCheck(), kitchens: kitchensForCheck(), idMap: [] });
+    if (!check.ok) { showUserErrors(check); return; }
+    state.userSaving = true;
+    var btn = $('btn-user-save');
+    if (btn) btn.disabled = true;
+    setText('ok-user-form', 'Saving…');
+    api('saveUser', authPayload({ mode: form.mode, user: input })).then(function (res) {
+      state.userSaving = false;
+      if (btn) btn.disabled = false;
+      if (!res || !res.ok) { setText('ok-user-form', ''); showUserErrors(res || {}); return; }
+      applyUsersResponse(res);
+      var s = res.saved || {};
+      closeUserForm();
+      setText('ok-users', s.added
+        ? 'Added ' + (s.name || 'person') + '. ID ' + (s.id || '') + '.' + (s.shared ? ' Shared ID.' : '')
+        : 'Saved ' + (s.name || 'person') + (s.active === false ? ' as Left.' : '.') +
+          (s.accessChanged ? ' App access: ' + ((s.access || []).join(', ') || 'none') + '.' : '') +
+          (s.sharedChanged ? (s.shared ? ' Marked as a Shared ID.' : ' No longer a Shared ID.') : ''));
+    }).catch(function (err) {
+      state.userSaving = false;
+      if (btn) btn.disabled = false;
+      setText('ok-user-form', '');
+      setText('e-user-form', shortErr(err));
+    });
+  }
+
+  function showUserErrors(res) {
+    var errors = res.errors || {};
+    if (res.duplicateName) show($('user-dup-row'), true);
+    var any = Object.keys(errors).length > 0;
+    if (any) showFieldErrors('e-user-', USER_FIELDS, errors);
+    if (!any || errors.permission || errors.id) setText('e-user-form', res.error || errors.permission || errors.id || 'Could not save');
+  }
+
+  function onUserRoleChange() {
+    if (!state.userForm || state.userForm.mode !== 'add') return;
+    var role = val('user-role');
+    var sel = selectedWorkplaces();
+    renderUserWorkplaces(role, sel, []);
+  }
+
+  function onWorkplaceTick(el) {
+    // "All sites" excludes the single places, and ticking a place clears "All sites".
+    var boxes = document.querySelectorAll('#user-workplaces input[type="checkbox"]');
+    var isAll = el.getAttribute('data-wp') === QCC.ALL_WORD;
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i] === el) continue;
+      var boxAll = boxes[i].getAttribute('data-wp') === QCC.ALL_WORD;
+      if (el.checked && isAll && !boxAll) boxes[i].checked = false;
+      if (el.checked && !isAll && boxAll) boxes[i].checked = false;
+    }
+  }
+
+  /* ---------- role assignments ---------- */
+  function loadRoles() {
+    setText('e-roles', '');
+    setText('ok-roles', '');
+    renderRolesFilters();
+    renderRoleConfirm();
+    if (!state.online) {
+      if (!state.users.length) setText('e-roles', 'Role assignments needs internet');
+      else { renderRolesList(); setText('e-roles', 'Offline. This is the list from when you last looked. You cannot save.'); }
+      return;
+    }
+    if (!state.users.length && $('roles-table')) $('roles-table').innerHTML = '<p class="hint">Loading…</p>';
+    api('listUsers', authPayload()).then(function (res) {
+      if (!res || !res.ok) { setText('e-roles', (res && res.error) || 'Could not load'); return; }
+      applyUsersResponse(res);
+      renderRolesList();
+    }).catch(function (err) { setText('e-roles', shortErr(err)); });
+  }
+
+  function renderRolesFilters() {
+    var el = $('roles-filters');
+    if (!el) return;
+    var f = state.rolesFilter;
+    var roles = ['<option value="">All roles</option>'].concat(QCC.ROLES.map(function (r) {
+      return '<option value="' + escapeAttr(r) + '"' + (f.role === r ? ' selected' : '') + '>' + escapeHtml(r) + '</option>';
+    }));
+    el.innerHTML =
+      '<label class="field">Search<input type="search" id="roles-q" data-act="roles-q" placeholder="Name, ID or place" value="' + escapeAttr(f.q) + '"></label>' +
+      '<label class="field">Role<select data-act="roles-filter-role">' + roles.join('') + '</select></label>';
+  }
+
+  function rolesTable() {
+    var f = state.rolesFilter;
+    var q = String(f.q || '').trim().toLowerCase();
+    var rows = (state.users || []).filter(function (u) {
+      if (!u.active) return false;
+      if (f.role && u.role !== f.role) return false;
+      if (q && (u.id + ' ' + u.name + ' ' + u.workplaceText).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (!rows.length) return '<p class="empty">No people match.</p>';
+    var html = '<table class="data"><thead><tr><th>ID</th><th>Name</th><th>Works at</th><th>Role</th><th>Change to</th></tr></thead><tbody>';
+    rows.forEach(function (u) {
+      var cell;
+      if (u.canChangeRole) {
+        var opts = '<option value="">Pick a new role</option>';
+        (state.creatableRoles || []).forEach(function (r) {
+          if (r !== u.role) opts += '<option value="' + escapeAttr(r) + '">' + escapeHtml(r) + '</option>';
+        });
+        cell = '<select class="role-pick" data-act="role-pick" data-id="' + escapeAttr(u.id) + '" aria-label="New role for ' + escapeAttr(u.name) + '">' + opts + '</select>';
+      } else if (u.isSelf) {
+        cell = '<span class="hint">You cannot change your own role</span>';
+      } else {
+        cell = '<span class="badge">Locked</span> <span class="hint">Only a Superadmin</span>';
+      }
+      html += '<tr>' +
+        '<td class="mono">' + escapeHtml(u.id) + '</td>' +
+        '<td><b>' + escapeHtml(u.name) + '</b></td>' +
+        '<td>' + escapeHtml(u.workplaceText) + '</td>' +
+        '<td>' + escapeHtml(u.role) + '</td>' +
+        '<td class="pick-cell">' + cell + '</td></tr>';
+    });
+    return html + '</tbody></table>';
+  }
+
+  function renderRolesList() {
+    var el = $('roles-table');
+    if (el) el.innerHTML = rolesTable();
+  }
+
+  function renderRoleConfirm() {
+    var box = $('roles-confirm');
+    if (!box) return;
+    var c = state.roleConfirm;
+    if (!c) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<p>Change <b>' + escapeHtml(c.name) + '</b> (ID ' + escapeHtml(c.id) + ') from <b>' + escapeHtml(c.from) + '</b> to <b>' + escapeHtml(c.to) + '</b>?</p>' +
+      '<div class="actions row-actions"><button type="button" class="btn-primary" data-act="role-confirm" id="btn-role-confirm">Confirm change</button>' +
+      '<button type="button" class="btn-secondary" data-act="role-cancel" id="btn-role-cancel">Cancel</button></div>';
+  }
+
+  function pickRole(id, role) {
+    setText('e-roles', '');
+    setText('ok-roles', '');
+    var u = null;
+    for (var i = 0; i < state.users.length; i++) if (state.users[i].id === id) u = state.users[i];
+    if (!u || !role) { state.roleConfirm = null; renderRoleConfirm(); return; }
+    var check = QCC.validateRoleChange({ id: id, role: role }, {
+      actor: actorForCheck(), people: peopleForCheck(), outlets: outletsForCheck(), kitchens: kitchensForCheck()
+    });
+    if (!check.ok) {
+      state.roleConfirm = null;
+      renderRoleConfirm();
+      setText('e-roles', check.error);
+      renderRolesList();
+      return;
+    }
+    state.roleConfirm = { id: id, name: u.name, from: u.role, to: role };
+    renderRoleConfirm();
+    var page = $('roles-page');
+    if (page) page.scrollTop = 0;
+  }
+
+  function confirmRole() {
+    var c = state.roleConfirm;
+    if (!c || state.roleSaving) return;
+    setText('e-roles', '');
+    if (needOnline('e-roles', 'Changing a role')) return;
+    state.roleSaving = true;
+    var btn = $('btn-role-confirm');
+    if (btn) btn.disabled = true;
+    api('setRole', authPayload({ id: c.id, role: c.to })).then(function (res) {
+      state.roleSaving = false;
+      state.roleConfirm = null;
+      renderRoleConfirm();
+      if (!res || !res.ok) {
+        setText('e-roles', (res && res.error) || 'Could not save');
+        renderRolesList();
+        return;
+      }
+      applyUsersResponse(res);
+      renderRolesList();
+      var s = res.saved || {};
+      setText('ok-roles', (s.name || 'Person') + ' is now ' + (s.role || '') + '.');
+    }).catch(function (err) {
+      state.roleSaving = false;
+      state.roleConfirm = null;
+      renderRoleConfirm();
+      setText('e-roles', shortErr(err));
+      renderRolesList();
+    });
+  }
+
+  /* ---------- places (outlets and kitchens) ---------- */
+  function loadPlaces(which) {
+    var errId = 'e-' + which;
+    setText(errId, '');
+    var formOpen = which === 'outlets' ? !!state.outletForm : !!state.kitchenForm;
+    if (!formOpen) setText('ok-' + which, '');
+    showPlacesMode(which);
+    if (!state.online) {
+      var have = which === 'outlets' ? state.outlets.length : state.kitchens.length;
+      if (!have) setText(errId, (which === 'outlets' ? 'Outlets' : 'Central kitchens') + ' needs internet');
+      else { renderPlacesList(which); setText(errId, 'Offline. This is the list from when you last looked. You cannot save.'); }
+      return;
+    }
+    var tableEl = $(which + '-table');
+    if (tableEl && !(which === 'outlets' ? state.outlets.length : state.kitchens.length)) tableEl.innerHTML = '<p class="hint">Loading…</p>';
+    // The user list also tells us which places are active; places are loaded together.
+    api('listPlaces', authPayload()).then(function (res) {
+      if (!res || !res.ok) { setText(errId, (res && res.error) || 'Could not load'); return; }
+      applyPlacesResponse(res);
+      if (!placeFormOpen(which)) renderPlacesList(which);
+    }).catch(function (err) { setText(errId, shortErr(err)); });
+  }
+
+  function applyPlacesResponse(res) {
+    state.outlets = res.outlets || [];
+    state.kitchens = res.kitchens || [];
+  }
+
+  function placeFormOpen(which) {
+    return which === 'outlets' ? !!state.outletForm : !!state.kitchenForm;
+  }
+
+  function showPlacesMode(which) {
+    var open = placeFormOpen(which);
+    var single = which === 'outlets' ? 'outlet' : 'kitchen';
+    var page = $(which + '-page');
+    if (page) page.classList.toggle('form-open', open);
+    show($(which + '-list-view'), !open);
+    show($('form-' + single), open);
+    show($(which + '-hint'), !open);
+    var title = $(which + '-title');
+    if (title) {
+      var base = which === 'outlets' ? 'Outlets' : 'Central kitchens';
+      var word = which === 'outlets' ? 'outlet' : 'central kitchen';
+      title.textContent = open ? ((which === 'outlets' ? state.outletForm : state.kitchenForm).mode === 'edit' ? 'Edit ' + word : 'New ' + word) : base;
+    }
+  }
+
+  function sheetIdText(id) {
+    if (!id) return '<span class="hint">Not set</span>';
+    return '<span class="mono">…' + escapeHtml(String(id).slice(-6)) + '</span>';
+  }
+
+  function outletsTable(rows) {
+    if (!rows || !rows.length) return '<p class="empty">No outlets yet.</p>';
+    var html = '<table class="data"><thead><tr><th>Outlet</th><th>Region</th><th>Supplied by</th><th>Status</th><th>Contact</th><th>Sales sheet</th><th class="num">People</th><th>Note</th></tr></thead><tbody>';
+    rows.forEach(function (o) {
+      html += '<tr class="row-link' + (o.active ? '' : ' inactive') + '" data-act="outlet-edit" data-name="' + escapeAttr(o.name) + '">' +
+        '<td><b>' + escapeHtml(o.name) + '</b></td>' +
+        '<td>' + (o.needsCheck ? '<span class="badge warn">Check</span>' : escapeHtml(o.region)) + '</td>' +
+        '<td>' + (o.suppliedBy ? escapeHtml(o.suppliedBy) : '<span class="hint">None</span>') + '</td>' +
+        '<td>' + statusBadge(o.active, 'Active', 'Inactive') + '</td>' +
+        '<td>' + (o.contact ? escapeHtml(o.contact) : '<span class="hint">—</span>') + '</td>' +
+        '<td>' + sheetIdText(o.salesSheetId) + '</td>' +
+        '<td class="num">' + escapeHtml(o.people) + '</td>' +
+        '<td>' + escapeHtml(o.note || '') + '</td></tr>';
+    });
+    return html + '</tbody></table>';
+  }
+
+  function kitchensTable(rows) {
+    if (!rows || !rows.length) return '<p class="empty">No central kitchens yet.</p>';
+    var html = '<table class="data"><thead><tr><th>Kitchen</th><th>Supplies</th><th>Sales outlet</th><th>Status</th><th class="num">Active outlets</th><th class="num">People</th><th>Note</th></tr></thead><tbody>';
+    rows.forEach(function (k) {
+      html += '<tr class="row-link' + (k.active ? '' : ' inactive') + '" data-act="kitchen-edit" data-name="' + escapeAttr(k.name) + '">' +
+        '<td><b>' + escapeHtml(k.name) + '</b></td>' +
+        '<td>' + escapeHtml((k.supplies || []).join(', ')) + '</td>' +
+        '<td>' + (k.salesOutlet ? escapeHtml(k.salesOutlet) : '<span class="hint">Not set</span>') + '</td>' +
+        '<td>' + statusBadge(k.active, 'Active', 'Inactive') + '</td>' +
+        '<td class="num">' + escapeHtml(k.outlets) + '</td>' +
+        '<td class="num">' + escapeHtml(k.people) + '</td>' +
+        '<td>' + escapeHtml(k.note || '') + '</td></tr>';
+    });
+    return html + '</tbody></table>';
+  }
+
+  function renderPlacesList(which) {
+    var el = $(which + '-table');
+    if (!el) return;
+    el.innerHTML = which === 'outlets' ? outletsTable(state.outlets) : kitchensTable(state.kitchens);
+  }
+
+  /* outlets form */
+  var OUTLET_FIELDS = { name: 'outlet-name', region: 'outlet-region', suppliedBy: 'outlet-supplied', salesSheetId: 'outlet-sheet', address: 'outlet-address', contact: 'outlet-contact', note: 'outlet-note' };
+
+  function kitchensForOutletSelect(region, current) {
+    return (state.kitchens || []).filter(function (k) {
+      return QCC.kitchenSupplies(k, region) && (k.active || QCC.sameText(k.name, current));
+    });
+  }
+
+  function renderOutletSupplied(region, current) {
+    var sel = $('outlet-supplied');
+    var hint = $('outlet-supplied-hint');
+    if (!sel) return;
+    if (!region || region === QCC.REGION_CHECK) {
+      sel.innerHTML = '<option value="">' + (region === QCC.REGION_CHECK ? 'None until the region is confirmed' : 'Pick the region first') + '</option>';
+      sel.disabled = true;
+      if (hint) hint.textContent = region === QCC.REGION_CHECK ? 'Check means the region is not confirmed yet, so no kitchen is chosen.' : '';
+      return;
+    }
+    sel.disabled = false;
+    var list = kitchensForOutletSelect(region, current);
+    var html = '<option value="">Pick a kitchen</option>';
+    list.forEach(function (k) {
+      html += '<option value="' + escapeAttr(k.name) + '">' + escapeHtml(k.name) + (k.active ? '' : ' (inactive)') + '</option>';
+    });
+    sel.innerHTML = html;
+    var pick = current && list.some(function (k) { return QCC.sameText(k.name, current); }) ? current : QCC.suggestSuppliedBy(region, state.kitchens);
+    sel.value = pick || '';
+    if (hint) hint.textContent = list.length ? ('Kitchens that supply ' + region + ': ' + list.map(function (k) { return k.name; }).join(', ') + '.') : ('No kitchen supplies ' + region + ' yet. Add one on Central kitchens.');
+  }
+
+  function fillOutletForm(o) {
+    var adding = !o;
+    $('outlet-form-title').textContent = adding ? 'New outlet' : 'Edit outlet';
+    var nameEl = $('outlet-name');
+    nameEl.value = adding ? '' : o.name;
+    nameEl.disabled = !adding;
+    show($('outlet-name-hint'), true);
+    var rsel = $('outlet-region');
+    var rhtml = adding ? '<option value="">Pick a region</option>' : '';
+    QCC.OUTLET_REGION_CHOICES.forEach(function (r) { rhtml += '<option value="' + escapeAttr(r) + '">' + escapeHtml(r) + '</option>'; });
+    rsel.innerHTML = rhtml;
+    rsel.value = adding ? '' : o.region;
+    renderOutletSupplied(adding ? '' : o.region, adding ? '' : o.suppliedBy);
+    $('outlet-sheet').value = adding ? '' : (o.salesSheetId || '');
+    $('outlet-address').value = adding ? '' : (o.address || '');
+    $('outlet-contact').value = adding ? '' : (o.contact || '');
+    var oldHint = $('outlet-old-name');
+    if (oldHint) {
+      if (!adding && o.oldPosName && !QCC.sameText(o.oldPosName, o.name)) {
+        oldHint.hidden = false;
+        oldHint.textContent = 'Old POS name: ' + o.oldPosName;
+      } else {
+        oldHint.hidden = true;
+        oldHint.textContent = '';
+      }
+    }
+    $('outlet-note').value = adding ? '' : (o.note || '');
+    $('outlet-active').checked = adding ? true : o.active;
+    clearFieldErrors('e-outlet-', OUTLET_FIELDS, ['e-outlet-form', 'ok-outlet-form']);
+    var saveBtn = $('btn-outlet-save');
+    if (saveBtn) saveBtn.disabled = !!state.outletSaving;
+  }
+
+  function openOutletForm(o) {
+    state.outletForm = o ? { mode: 'edit', name: o.name } : { mode: 'add', name: '' };
+    setText('e-outlets', '');
+    setText('ok-outlets', '');
+    showPlacesMode('outlets');
+    fillOutletForm(o || null);
+    var page = $('outlets-page');
+    if (page) page.scrollTop = 0;
+  }
+
+  function closeOutletForm() {
+    state.outletForm = null;
+    state.outletSaving = false;
+    showPlacesMode('outlets');
+    renderPlacesList('outlets');
+  }
+
+  function readOutletForm() {
+    return {
+      name: val('outlet-name').trim(),
+      region: val('outlet-region'),
+      suppliedBy: val('outlet-supplied'),
+      salesSheetId: val('outlet-sheet').trim(),
+      address: val('outlet-address').trim(),
+      contact: val('outlet-contact').trim(),
+      note: val('outlet-note').trim(),
+      active: !!$('outlet-active').checked
+    };
+  }
+
+  function placesForCheck() {
+    return {
+      outlets: (state.outlets || []).map(function (o) { return { name: o.name, region: o.region, suppliedBy: o.suppliedBy, active: o.active, salesSheetId: o.salesSheetId, address: o.address, contact: o.contact, oldPosName: o.oldPosName, note: o.note }; }),
+      kitchens: (state.kitchens || []).map(function (k) { return { name: k.name, supplies: k.supplies, active: k.active, note: k.note }; })
+    };
+  }
+
+  function showPlaceErrors(prefix, fields, res, formErrId) {
+    var errors = res.errors || {};
+    var any = Object.keys(errors).length > 0;
+    if (any) showFieldErrors(prefix, fields, errors);
+    if (!any || errors.permission) setText(formErrId, res.error || errors.permission || 'Could not save');
+  }
+
+  function saveOutlet() {
+    var form = state.outletForm;
+    if (!form || state.outletSaving) return;
+    clearFieldErrors('e-outlet-', OUTLET_FIELDS, ['e-outlet-form', 'ok-outlet-form']);
+    setText('ok-outlets', '');
+    if (needOnline('e-outlet-form', 'Saving an outlet')) return;
+    var input = readOutletForm();
+    var pl = placesForCheck();
+    var check = QCC.validateOutlet(Object.assign({ mode: form.mode, originalName: form.name }, input), {
+      actor: actorForCheck(), outlets: pl.outlets, kitchens: pl.kitchens
+    });
+    if (!check.ok) { showPlaceErrors('e-outlet-', OUTLET_FIELDS, check, 'e-outlet-form'); return; }
+    state.outletSaving = true;
+    var btn = $('btn-outlet-save');
+    if (btn) btn.disabled = true;
+    setText('ok-outlet-form', 'Saving…');
+    api('saveOutlet', authPayload({ mode: form.mode, originalName: form.name, outlet: input })).then(function (res) {
+      state.outletSaving = false;
+      if (btn) btn.disabled = false;
+      if (!res || !res.ok) { setText('ok-outlet-form', ''); showPlaceErrors('e-outlet-', OUTLET_FIELDS, res || {}, 'e-outlet-form'); return; }
+      applyPlacesResponse(res);
+      var s = res.saved || {};
+      closeOutletForm();
+      var msg = s.added ? 'Added ' + s.name + '.' : 'Saved ' + s.name + '.';
+      if (!s.active && s.people) msg += ' ' + s.people + ' active ' + (s.people === 1 ? 'person still lists' : 'people still list') + ' this outlet.';
+      setText('ok-outlets', msg);
+    }).catch(function (err) {
+      state.outletSaving = false;
+      if (btn) btn.disabled = false;
+      setText('ok-outlet-form', '');
+      setText('e-outlet-form', shortErr(err));
+    });
+  }
+
+  /* kitchens form */
+  var KITCHEN_FIELDS = { name: 'kitchen-name', supplies: 'kitchen-supplies', salesOutlet: 'kitchen-sales-outlet', note: 'kitchen-note', active: 'kitchen-active' };
+
+  function renderKitchenSupplies(selected) {
+    var html = '';
+    QCC.REGIONS.forEach(function (r) {
+      var on = (selected || []).indexOf(r) >= 0;
+      html += '<label class="check-row"><input type="checkbox" data-region="' + escapeAttr(r) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(r) + '</label>';
+    });
+    $('kitchen-supplies').innerHTML = html;
+  }
+
+  function fillKitchenForm(k) {
+    var adding = !k;
+    $('kitchen-form-title').textContent = adding ? 'New central kitchen' : 'Edit central kitchen';
+    var nameEl = $('kitchen-name');
+    nameEl.value = adding ? '' : k.name;
+    nameEl.disabled = !adding;
+    renderKitchenSupplies(adding ? [] : k.supplies);
+    var so = $('kitchen-sales-outlet');
+    if (so) {
+      var html = '<option value="">None</option>';
+      (state.outlets || []).forEach(function (o) {
+        html += '<option value="' + escapeAttr(o.name) + '">' + escapeHtml(o.name) + (o.active ? '' : ' (inactive)') + '</option>';
+      });
+      so.innerHTML = html;
+      so.value = adding ? '' : (k.salesOutlet || '');
+    }
+    $('kitchen-note').value = adding ? '' : (k.note || '');
+    $('kitchen-active').checked = adding ? true : k.active;
+    clearFieldErrors('e-kitchen-', KITCHEN_FIELDS, ['e-kitchen-form', 'ok-kitchen-form']);
+    var saveBtn = $('btn-kitchen-save');
+    if (saveBtn) saveBtn.disabled = !!state.kitchenSaving;
+  }
+
+  function openKitchenForm(k) {
+    state.kitchenForm = k ? { mode: 'edit', name: k.name } : { mode: 'add', name: '' };
+    setText('e-kitchens', '');
+    setText('ok-kitchens', '');
+    showPlacesMode('kitchens');
+    fillKitchenForm(k || null);
+    var page = $('kitchens-page');
+    if (page) page.scrollTop = 0;
+  }
+
+  function closeKitchenForm() {
+    state.kitchenForm = null;
+    state.kitchenSaving = false;
+    showPlacesMode('kitchens');
+    renderPlacesList('kitchens');
+  }
+
+  function readKitchenForm() {
+    var supplies = [];
+    var boxes = document.querySelectorAll('#kitchen-supplies input[type="checkbox"]');
+    for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) supplies.push(boxes[i].getAttribute('data-region'));
+    return {
+      name: val('kitchen-name').trim(),
+      supplies: supplies,
+      salesOutlet: val('kitchen-sales-outlet'),
+      note: val('kitchen-note').trim(),
+      active: !!$('kitchen-active').checked
+    };
+  }
+
+  function saveKitchen() {
+    var form = state.kitchenForm;
+    if (!form || state.kitchenSaving) return;
+    clearFieldErrors('e-kitchen-', KITCHEN_FIELDS, ['e-kitchen-form', 'ok-kitchen-form']);
+    setText('ok-kitchens', '');
+    if (needOnline('e-kitchen-form', 'Saving a central kitchen')) return;
+    var input = readKitchenForm();
+    var pl = placesForCheck();
+    var check = QCC.validateKitchenPlace(Object.assign({ mode: form.mode, originalName: form.name }, input), {
+      actor: actorForCheck(), outlets: pl.outlets, kitchens: pl.kitchens
+    });
+    if (!check.ok) { showPlaceErrors('e-kitchen-', KITCHEN_FIELDS, check, 'e-kitchen-form'); return; }
+    state.kitchenSaving = true;
+    var btn = $('btn-kitchen-save');
+    if (btn) btn.disabled = true;
+    setText('ok-kitchen-form', 'Saving…');
+    api('saveKitchen', authPayload({ mode: form.mode, originalName: form.name, kitchen: input })).then(function (res) {
+      state.kitchenSaving = false;
+      if (btn) btn.disabled = false;
+      if (!res || !res.ok) { setText('ok-kitchen-form', ''); showPlaceErrors('e-kitchen-', KITCHEN_FIELDS, res || {}, 'e-kitchen-form'); return; }
+      applyPlacesResponse(res);
+      var s = res.saved || {};
+      closeKitchenForm();
+      var msg = s.added ? 'Added ' + s.name + '.' : 'Saved ' + s.name + '.';
+      if (!s.active && s.people) msg += ' ' + s.people + ' active ' + (s.people === 1 ? 'person still works' : 'people still work') + ' there.';
+      setText('ok-kitchens', msg);
+    }).catch(function (err) {
+      state.kitchenSaving = false;
+      if (btn) btn.disabled = false;
+      setText('ok-kitchen-form', '');
+      setText('e-kitchen-form', shortErr(err));
+    });
+  }
+
+  /* ---------- events ---------- */
+  function findBy(list, key, value) {
+    for (var i = 0; i < list.length; i++) if (list[i][key] === value) return list[i];
+    return null;
+  }
+
+  function onClick(ev) {
+    var t = ev.target;
+    if (!t) return;
+    var actEl = t.closest ? t.closest('[data-act]') : null;
+    if (!actEl) return;
+    var act = actEl.getAttribute('data-act');
+    if (act === 'pin') { pinKey(actEl.getAttribute('data-k')); return; }
+    if (act === 'pin-clear') { pinClear(); return; }
+    if (act === 'pin-del') { pinDel(); return; }
+    if (act === 'login-back') { if (!state.loginBusy) setStep('id'); return; }
+    if (act === 'pin-reset-ask') { askPinReset(); return; }
+    if (act === 'pin-reset-yes') { doPinReset(); return; }
+    if (act === 'pin-reset-no') { state.pinResetAsk = false; renderPinReset(); return; }
+    if (act === 'whatsnew-open') { state.whatsnew = true; renderWhatsNew(); return; }
+    if (act === 'whatsnew-ok') { state.whatsnew = false; renderWhatsNew(); return; }
+    if (act === 'logout') { doLogout(''); return; }
+    if (act === 'back-home') { backHome(); return; }
+    if (act === 'open-users') { showScreen('users'); return; }
+    if (act === 'open-roles') { showScreen('roles'); return; }
+    if (act === 'open-outlets') { showScreen('outlets'); return; }
+    if (act === 'open-kitchens') { showScreen('kitchens'); return; }
+    if (act === 'user-new') { openUserForm(null); return; }
+    if (act === 'user-edit') {
+      var u = findBy(state.users, 'id', actEl.getAttribute('data-id'));
+      if (u) openUserForm(u);
+      return;
+    }
+    if (act === 'user-save') { saveUser(); return; }
+    if (act === 'user-cancel') { closeUserForm(); return; }
+    if (act === 'role-confirm') { confirmRole(); return; }
+    if (act === 'role-cancel') { state.roleConfirm = null; renderRoleConfirm(); renderRolesList(); return; }
+    if (act === 'outlet-new') { openOutletForm(null); return; }
+    if (act === 'outlet-edit') {
+      var o = findBy(state.outlets, 'name', actEl.getAttribute('data-name'));
+      if (o) openOutletForm(o);
+      return;
+    }
+    if (act === 'outlet-save') { saveOutlet(); return; }
+    if (act === 'outlet-cancel') { closeOutletForm(); return; }
+    if (act === 'kitchen-new') { openKitchenForm(null); return; }
+    if (act === 'kitchen-edit') {
+      var k = findBy(state.kitchens, 'name', actEl.getAttribute('data-name'));
+      if (k) openKitchenForm(k);
+      return;
+    }
+    if (act === 'kitchen-save') { saveKitchen(); return; }
+    if (act === 'kitchen-cancel') { closeKitchenForm(); return; }
+  }
+
+  function onChange(ev) {
+    var el = ev.target;
+    if (!el) return;
+    var act = el.getAttribute && el.getAttribute('data-act');
+    if (el.id === 'user-role') { onUserRoleChange(); return; }
+    if (el.id === 'outlet-region') { renderOutletSupplied(el.value, ''); return; }
+    if (el.getAttribute && el.getAttribute('data-wp') != null) { onWorkplaceTick(el); return; }
+    if (act === 'users-role') { state.usersFilter.role = el.value; renderUsersList(); return; }
+    if (act === 'users-status') { state.usersFilter.status = el.value; renderUsersList(); return; }
+    if (act === 'roles-filter-role') { state.rolesFilter.role = el.value; renderRolesList(); return; }
+    if (act === 'role-pick') { pickRole(el.getAttribute('data-id'), el.value); return; }
+  }
+
+  function onInput(ev) {
+    var el = ev.target;
+    if (!el || !el.getAttribute) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'users-q') { state.usersFilter.q = el.value; renderUsersList(); return; }
+    if (act === 'roles-q') { state.rolesFilter.q = el.value; renderRolesList(); return; }
+  }
+
+  // Keyboard on the login pad: digits (top row or numpad), Backspace, Esc clears, Enter submits when complete.
+  function onKey(ev) {
+    if (state.screen !== 'login' || state.user) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    var t = ev.target;
+    if (t && t.tagName && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; // e.g. the sheet link box
+    var k = ev.key;
+    if (/^[0-9]$/.test(k)) { pinKey(k); ev.preventDefault(); return; }
+    if (k === 'Backspace') { pinDel(); ev.preventDefault(); return; }
+    if (k === 'Escape' || k === 'Esc') { pinClear(); ev.preventDefault(); return; }
+    if (k === 'Enter') {
+      ev.preventDefault();
+      if (state.loginBusy) return;
+      if (state.pin.length === stepLength()) submitPin();
+      else if (state.pin.length) setText('e-login', state.step === 'id' ? 'Enter your 5-digit employee ID' : QCC.loginErrorText('shortpin'));
+    }
+  }
+
+  function onOnline() {
+    state.online = true;
+    updateOnlineBanner();
+    renderTopbars();
+  }
+  function onOffline() {
+    state.online = false;
+    updateOnlineBanner();
+    renderTopbars();
+  }
+
+  function setupServiceWorker() {
+    if (mode !== 'standalone' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  }
+
+  function boot(opts) {
+    opts = opts || {};
+    mode = opts.mode || 'standalone';
+    loadPersisted();
+    document.addEventListener('click', onClick);
+    document.addEventListener('change', onChange);
+    document.addEventListener('input', onInput);
+    document.addEventListener('keydown', onKey);
+    ['form-user', 'form-outlet', 'form-kitchen'].forEach(function (id) {
+      var f = $(id);
+      if (f) f.addEventListener('submit', function (ev) { ev.preventDefault(); });
+    });
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    setupServiceWorker();
+    if (mode === 'standalone' && !state.apiUrl && !QCC.isApiUrlUnset(DEFAULT_API_URL)) {
+      state.apiUrl = DEFAULT_API_URL;
+    }
+    updateOnlineBanner();
+    showScreen('login');
+    if (state.online && isApiReady()) { refreshConfig(); tryShared(); }
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(tickClocks, 15000);
+  }
+
+  return { boot: boot };
+})();
+
+
+CORE_APP.boot({ mode: "standalone" });
+</script>
+</body>
+</html>
