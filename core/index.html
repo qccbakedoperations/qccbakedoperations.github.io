@@ -2375,27 +2375,13 @@ var CORE_APP = (function () {
       goHub({ next: true, why: found.ended ? 'ended' : '' });
       return Promise.resolve(false);
     }
-    if (!isApiReady()) { gateMessage('', 'The QCC Core link is not set up yet.', true); return Promise.resolve(false); }
-    if (!state.online) { gateMessage('', 'No internet. Connect and try again.', true); return Promise.resolve(false); }
-    gateMessage('Checking your login…', '');
+    // No server call here: the QCC Apps page already checked this login. Core trusts the stored login (right kind, right
+    // version, not past its own expiry) and goes straight in. Every action below still sends the token and Core checks it
+    // there; if Core says the login ended, api() sends the person back to the QCC Apps page.
     var s = found.session;
-    return apiRaw('checkSession', { token: s.token, deviceId: s.deviceId }).then(function (res) {
-      if (res && res.ok) {
-        if (!QCC.canUseCore(res)) { goHub({ noaccess: true }); return false; }
-        enterSession(res);
-        return true;
-      }
-      if (res && res.reason) {
-        clearSharedSession();
-        goHub({ next: true, why: whyFor(res.reason) });
-        return false;
-      }
-      gateMessage('', 'Unexpected reply from QCC Core. Try again.', true);
-      return false;
-    }).catch(function (err) {
-      gateMessage('', shortErr(err) === 'No internet' ? 'No internet. Connect and try again.' : 'Could not reach QCC Core. Try again in a moment.', true);
-      return false;
-    });
+    if (!QCC.canUseCore({ role: s.role, active: true })) { goHub({ noaccess: true }); return Promise.resolve(false); }
+    enterSession(s);
+    return Promise.resolve(true);
   }
 
   function enterSession(found) {
