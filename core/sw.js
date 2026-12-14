@@ -4,9 +4,9 @@
  * Cache name and prefix are filled in by src/build.js.
  * Real app (core-shell-*) and test app (core-test-shell-*) can share an origin.
  */
-var CACHE = 'core-shell-v8-p3';
+var CACHE = 'core-shell-v8-p4';
 var CACHE_PREFIX = 'core-shell-';
-var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
