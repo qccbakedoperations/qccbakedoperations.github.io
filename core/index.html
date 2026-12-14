@@ -431,7 +431,7 @@ table.data td.pick-cell select { min-height: 40px; padding: 4px 8px; }
           <button type="button" data-act="pin-del">←</button>
         </div>
         <div class="login-foot">
-          <button type="button" class="linkish subtle" data-act="login-back" id="btn-login-back" hidden>&larr; Use a different ID</button>
+          <button type="button" class="linkish subtle" data-act="login-back" id="btn-login-back" hidden>Use different ID</button>
           <button type="button" class="linkish subtle" data-act="whatsnew-open" id="btn-whatsnew">What&rsquo;s new</button>
         </div>
       </div>
@@ -2375,7 +2375,7 @@ var CORE_APP = (function () {
   var STEP_PROMPTS = {
     id: 'Manager or Superadmin: enter your 5-digit employee ID',
     pin: 'Enter your 6-digit PIN',
-    'new': 'Your PIN is 000000. Pick your own 6-digit PIN.',
+    'new': 'Default PIN detected. Please enter a new 6-digit PIN.',
     new2: 'Enter the new PIN again'
   };
   function renderPinDots() {
