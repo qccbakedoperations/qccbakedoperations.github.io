@@ -4,7 +4,7 @@
  * Cache name and prefix are filled in by src/build.js.
  * Real app (voucher-shell-*) and test app (voucher-test-shell-*) can share an origin.
  */
-var CACHE = 'voucher-shell-v0.5.0-p3';
+var CACHE = 'voucher-shell-v0.5.0-p4';
 var CACHE_PREFIX = 'voucher-shell-';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
