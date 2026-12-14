@@ -4,7 +4,7 @@
  * Cache name and prefix are filled in by src/build.js.
  * Real app (core-shell-*) and test app (core-test-shell-*) can share an origin.
  */
-var CACHE = 'core-shell-v8';
+var CACHE = 'core-shell-v8-p2';
 var CACHE_PREFIX = 'core-shell-';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
