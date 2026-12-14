@@ -232,7 +232,7 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.4; font-family: C
           <button type="button" data-k="go" class="pad-go">OK</button>
         </div>
         <div id="e-login" class="etext" role="alert"></div>
-        <button type="button" id="btn-login-back" class="link-btn" hidden>Use another ID</button>
+        <button type="button" id="btn-login-back" class="link-btn" hidden>Use different ID</button>
       </div>
     </section>
 
@@ -1134,8 +1134,8 @@ var VCH_APP = (function () {
   var LOGIN_PROMPTS = {
     id: 'Type your 5-digit QCC ID.',
     pin: 'Type your 6-digit PIN.',
-    'new': 'Your PIN is 000000. Pick your own 6-digit PIN.',
-    new2: 'Type the new PIN again.'
+    'new': 'Default PIN detected. Please enter a new 6-digit PIN.',
+    new2: 'Enter the new PIN again'
   };
   function padMax() { return state.step === 'id' ? 5 : 6; }
   function renderPin() {
@@ -1902,7 +1902,7 @@ var VCH_APP = (function () {
       if (e.key === 'Escape') { e.preventDefault(); setPin(''); }
     });
     enter('in-id', function () { if (state.pin.length === padMax()) doLogin(); });
-    $('btn-login-back').addEventListener('click', function () { setStep('id'); setText('e-login', ''); });
+    $('btn-login-back').addEventListener('click', function () { if (state.busy) return; setStep('id'); setText('e-login', ''); });
     document.addEventListener('keydown', onLoginKey);
     $('tab-list').addEventListener('click', function () { switchTab('list'); loadList(); });
     $('tab-add').addEventListener('click', function () { switchTab('add'); });
