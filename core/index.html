@@ -109,6 +109,24 @@ label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
 .id-item b { font-size: 16px; }
 .idmuted { font-weight: 400; color: #78716c; }
 .idclock { margin-left: auto; }
+.topbar .apps-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: -6px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .16);
+  color: var(--header-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.topbar .apps-back:active { background: rgba(255, 255, 255, .3); }
 .topbar .brand { font-weight: 800; letter-spacing: .06em; }
 .topbar .meta { color: #c7d0ff; }
 .topbar .spacer { flex: 1; }
@@ -2434,6 +2452,8 @@ var CORE_APP = (function () {
     if (!el) return;
     var user = state.user;
     var brand = '<span class="brand">QCC Core</span>';
+    // Back to the QCC Apps page. A plain link to the hub (no ?next): the shared login stays, so the hub shows the app list.
+    var appsLink = '<a class="apps-back" href="' + escapeAttr(hubUnset() ? '#' : HUB_URL) + '" target="_top" aria-label="Back to QCC Apps">\u2190 Apps</a>';
     var meta = '<span class="meta"><span class="dot' + (state.online ? '' : ' off') + '"></span>' + (state.online ? 'Online' : 'Offline') + '</span>';
     var right = user ? '<span class="spacer"></span><button type="button" class="ghost" data-act="logout">Log out</button>' : '';
     var clock = '<span class="id-item idclock"><i>Time</i><b id="live-clock-' + escapeAttr(id) + '">' + escapeHtml(QCC.formatClock(new Date())) + '</b></span>';
@@ -2445,7 +2465,7 @@ var CORE_APP = (function () {
         '<span class="id-item"><i>Role</i><b>' + escapeHtml(user.role) + '</b></span>' +
         clock + '</div>';
     }
-    el.innerHTML = '<div class="topbar-main">' + brand + meta + right + '</div>' + idbar;
+    el.innerHTML = '<div class="topbar-main">' + appsLink + brand + meta + right + '</div>' + idbar;
   }
 
   function renderTopbars() {
