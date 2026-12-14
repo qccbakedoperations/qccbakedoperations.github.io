@@ -134,40 +134,9 @@ h1 { font-size: 20px; margin: 0 0 4px; }
 .addres { margin-top: 12px; text-align: center; border-top: 1px solid var(--line); padding-top: 8px; }
 
 .hbtn-out { background: rgba(255,255,255,.12); font-size: 14px; }
-.pin-display {
-  text-align: center;
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: .35em;
-  margin: 8px 0 14px;
-  min-height: 40px;
-  font-family: Consolas, Menlo, monospace;
-}
-.login-who { text-align: center; font-weight: 700; margin: 0; min-height: 0; }
-.login-who:empty { display: none; }
 .link-btn { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
 .link-btn[hidden] { display: none; }
-.pin-hidden {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.pad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.pad button {
-  min-height: 56px;
-  font-size: 22px;
-  background: #e8ecf4;
-  color: var(--ink);
-}
-.pad button:active { background: #d3dae6; }
-.pad .pad-back { font-size: 20px; background: #f1d9d9; color: #7f1d1d; }
-.pad .pad-go { font-size: 18px; background: var(--accent); color: #fff; }
+#btn-gate-retry[hidden] { display: none; }
 .mark-as { font-size: 16px; font-weight: 700; color: var(--ink); margin: 12px 0 0; }
 
 .tabs { flex-wrap: wrap; }
@@ -209,30 +178,14 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.4; font-family: C
       </div>
     </section>
 
-    <!-- Sign in: 5-digit QCC ID, then 6-digit PIN -->
-    <section id="screen-login" class="screen">
+    <!-- No login of its own: checks the shared QCC login, then goes in, or sends the person to the QCC Apps page -->
+    <section id="screen-gate" class="screen">
       <div class="card">
-        <h1>Sign in</h1>
-        <p id="login-hint" class="hint">Type your 5-digit QCC ID.</p>
-        <p id="login-who" class="login-who"></p>
-        <div id="pin-display" class="pin-display" aria-live="polite">○○○○○</div>
-        <input id="in-id" class="pin-hidden" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="QCC ID">
-        <div id="pin-pad" class="pad" role="group" aria-label="Number pad">
-          <button type="button" data-k="1">1</button>
-          <button type="button" data-k="2">2</button>
-          <button type="button" data-k="3">3</button>
-          <button type="button" data-k="4">4</button>
-          <button type="button" data-k="5">5</button>
-          <button type="button" data-k="6">6</button>
-          <button type="button" data-k="7">7</button>
-          <button type="button" data-k="8">8</button>
-          <button type="button" data-k="9">9</button>
-          <button type="button" data-k="back" class="pad-back" aria-label="Backspace">⌫</button>
-          <button type="button" data-k="0">0</button>
-          <button type="button" data-k="go" class="pad-go">OK</button>
-        </div>
-        <div id="e-login" class="etext" role="alert"></div>
-        <button type="button" id="btn-login-back" class="link-btn" hidden>Use different ID</button>
+        <h1>QCC Vouchers</h1>
+        <p id="ok-gate" class="hint" aria-live="polite" style="text-align:center"></p>
+        <div id="e-gate" class="etext" role="alert" style="text-align:center"></div>
+        <button id="btn-gate-retry" class="btn primary" type="button" hidden>Try again</button>
+        <a id="link-gate-hub" class="link-btn" href="#" target="_top" hidden>Go to QCC Apps</a>
       </div>
     </section>
 
@@ -924,7 +877,7 @@ var VCH = (function () {
  *
  * Sign-in is shared with the QCC home page on qccbakedoperations.github.io via localStorage key qcc_session.
  * That key is never renamed for the TEST build, so the hub and this page can share it.
- * The Apps Script /exec copy runs on a different origin, so it always shows the ID keypad.
+ * The Apps Script /exec copy runs on a different origin, so it cannot see that login: it only points to the QCC Apps page.
  */
 var VCH_APP = (function () {
   var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-aaV8vp5znYboQ6N3vo6mxIfCQzo6B226FLZo1zP7UiBW4z9d5uRapmB8St-rM03Bdg/exec';
@@ -936,12 +889,16 @@ var VCH_APP = (function () {
   var SS_SHARED_NAME = 'vch_shared_name';
   var QCC_SESSION = 'qcc_session';
   var QCC_SESSION_ENV = 'real';
+  // Vouchers has no login screen. People log in on the QCC Apps page (the hub) and are sent back here (?next=vouchers).
+  // The hub link is filled in by src/build.js from the hub config (TEST hub for the TEST page, REAL hub for the REAL page).
+  var HUB_URL = 'https://qccbakedoperations.github.io/';
+  var APP_KEY = 'vouchers';
+  var pub = null;
 
   var mode = 'standalone';
   var state = {
     apiUrl: '', deviceId: '', outlets: [], configLoaded: false,
-    token: '', user: null, current: null, busy: false, openRow: '', lastList: null, pin: '',
-    step: 'id', loginId: '', loginPin: '', newPin: ''
+    token: '', user: null, current: null, busy: false, openRow: '', lastList: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -972,47 +929,31 @@ var VCH_APP = (function () {
     if (!state.token) state.user = null;
   }
 
-  function readHubSession() {
+  // The shared QCC login written by the QCC Apps page (qcc_session v2: Core token + the device it was issued to; never a PIN).
+  // { session } when it is good; { session:null, ended:true } when ours is there but expired or broken; { session:null } when absent / not ours.
+  function readHubState() {
     try {
       var raw = lsGet(QCC_SESSION);
-      if (!raw) return null;
+      if (!raw) return { session: null, ended: false };
       var s = JSON.parse(raw);
-      if (!s || typeof s !== 'object') return null;
-      // qcc_session v2 holds a Core login token (never a PIN). v1 (pinHash) counts as logged out.
-      if (s.v !== 2 || s.env !== QCC_SESSION_ENV || s.pinHash !== undefined) return null;
-      if (!/^\d{5}$/.test(String(s.id || '')) || !/^\d{5}\.\d+\.[0-9a-f]+\.[0-9a-f]{64}$/.test(String(s.token || '')) || !s.deviceId) return null;
+      if (!s || typeof s !== 'object') return { session: null, ended: false };
+      // Not a v2 login of our kind (TEST / REAL): not ours to use or remove.
+      if (s.v !== 2 || s.env !== QCC_SESSION_ENV) return { session: null, ended: false };
+      if (s.pinHash !== undefined) return { session: null, ended: true };
+      if (!/^\d{5}$/.test(String(s.id || '')) || !/^\d{5}\.\d+\.[0-9a-f]+\.[0-9a-f]{64}$/.test(String(s.token || '')) || !s.deviceId) return { session: null, ended: true };
       var exp = VCH.sessionExpiryMs(s);
-      if (!exp || exp <= Date.now()) return null;
-      return s;
-    } catch (e) { return null; }
+      if (!exp || exp <= Date.now()) return { session: null, ended: true };
+      return { session: s, ended: false };
+    } catch (e) { return { session: null, ended: false }; }
   }
 
-  // Same shape the QCC home page writes (qcc_session v2: Core token + the device it was issued to),
-  // so a login here is accepted by the hub and the other QCC apps. No PIN is ever stored.
-  function writeHubSession(login) {
-    if (!login || !login.coreToken || !login.coreDeviceId) return;
-    var exp = VCH.sessionExpiryMs({ expiresAt: login.coreExpiresAt });
-    if (!exp || exp <= Date.now()) return;
-    var rec = {
-      v: 2,
-      env: QCC_SESSION_ENV,
-      id: String(login.id || ''),
-      name: String(login.name || ''),
-      role: String(login.role || ''),
-      jobTitle: String(login.jobTitle || ''),
-      access: VCH.normalizeList(login.access),
-      apps: VCH.normalizeList(login.apps),
-      sites: VCH.normalizeList(login.sites),
-      shared: VCH.isShared(login.shared),
-      token: String(login.coreToken),
-      deviceId: String(login.coreDeviceId),
-      createdAt: Date.now(),
-      expiresAt: exp
-    };
-    try { localStorage.setItem(QCC_SESSION, JSON.stringify(rec)); } catch (e) {}
+  // Only our own kind (TEST or REAL) is removed; the other one belongs to the other pages.
+  function clearHubSession() {
+    try {
+      var s = JSON.parse(lsGet(QCC_SESSION) || 'null');
+      if (!s || typeof s !== 'object' || s.v !== 2 || s.env === QCC_SESSION_ENV) lsSet(QCC_SESSION, '');
+    } catch (e) { lsSet(QCC_SESSION, ''); }
   }
-
-  function clearHubSession() { lsSet(QCC_SESSION, ''); }
 
   /* ---------- API ---------- */
   function canGas() {
@@ -1067,7 +1008,7 @@ var VCH_APP = (function () {
   }
 
   /* ---------- screens ---------- */
-  var SCREENS = ['screen-setup', 'screen-login', 'screen-check', 'screen-manager'];
+  var SCREENS = ['screen-setup', 'screen-gate', 'screen-check', 'screen-manager'];
   function showScreen(id) {
     SCREENS.forEach(function (s) { var n = $(s); if (n) n.classList.toggle('on', s === id); });
     var main = $('main'); if (main) main.scrollTop = 0;
@@ -1083,13 +1024,13 @@ var VCH_APP = (function () {
     }
     var modeBtn = $('btn-mode');
     var canManage = logged && state.user.canManage;
-    modeBtn.hidden = !canManage || id === 'screen-setup' || id === 'screen-login';
+    modeBtn.hidden = !canManage || id === 'screen-setup' || id === 'screen-gate';
     modeBtn.textContent = id === 'screen-manager' ? 'Check' : 'List';
     $('btn-logout').hidden = !logged || id === 'screen-setup';
   }
   function currentScreen() {
     for (var i = 0; i < SCREENS.length; i++) if ($(SCREENS[i]) && $(SCREENS[i]).classList.contains('on')) return SCREENS[i];
-    return 'screen-login';
+    return 'screen-gate';
   }
 
   function busy(btnId, on, label) {
@@ -1124,72 +1065,13 @@ var VCH_APP = (function () {
     }).catch(function (err) {
       state.configLoaded = false;
       setText('e-check', shortErr(err));
-      setText('e-login', shortErr(err));
     });
   }
 
-  /* ---------- ID + PIN keypad ---------- */
-  // Steps: 'id' (5-digit QCC ID) -> 'pin' (6-digit PIN) -> signed in.
-  // PIN still 000000: 'new' (pick a PIN) -> 'new2' (type it again) -> changePin -> signed in.
-  var LOGIN_PROMPTS = {
-    id: 'Type your 5-digit QCC ID.',
-    pin: 'Type your 6-digit PIN.',
-    'new': 'Default PIN detected. Please enter a new 6-digit PIN.',
-    new2: 'Enter the new PIN again'
-  };
-  function padMax() { return state.step === 'id' ? 5 : 6; }
-  function renderPin() {
-    var n = state.pin.length;
-    var max = padMax();
-    var dots = '';
-    for (var i = 0; i < max; i++) dots += i < n ? '●' : '○';
-    setText('pin-display', dots);
-    setText('login-hint', LOGIN_PROMPTS[state.step] || LOGIN_PROMPTS.id);
-    setText('login-who', state.step === 'id' ? '' : 'ID ' + state.loginId);
-    show('btn-login-back', state.step !== 'id');
-    var inp = $('in-id');
-    if (inp) {
-      inp.value = state.pin;
-      inp.setAttribute('maxlength', String(max));
-      inp.setAttribute('aria-label', state.step === 'id' ? 'QCC ID' : (state.step === 'pin' ? 'PIN' : 'New PIN'));
-    }
-  }
-  function setPin(v) {
-    state.pin = String(v || '').replace(/\D/g, '').slice(0, padMax());
-    renderPin();
-  }
-  function setStep(step) {
-    state.step = step;
-    state.pin = '';
-    if (step === 'id') { state.loginId = ''; state.loginPin = ''; state.newPin = ''; }
-    renderPin();
-  }
-  function onPad(k) {
-    if (state.busy) return;
-    if (k === 'back') setPin(state.pin.slice(0, -1));
-    else if (k === 'clear') setPin('');
-    else if (k === 'go') doLogin();
-    else if (/^\d$/.test(k) && state.pin.length < padMax()) {
-      setPin(state.pin + k);
-      if (state.pin.length === padMax()) doLogin();
-    }
-  }
-  // Keyboard on the sign-in pad: digits (top row and number pad), Backspace, Escape, Enter.
-  function onLoginKey(e) {
-    if (currentScreen() !== 'screen-login' || e.ctrlKey || e.metaKey || e.altKey) return;
-    var t = e.target;
-    var tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return; // #in-id handles its own typing
-    var k = e.key;
-    var m = /^Numpad(\d)$/.exec(String(e.code || ''));
-    if (m && !/^\d$/.test(k)) k = m[1];
-    if (/^\d$/.test(k)) { e.preventDefault(); onPad(k); }
-    else if (k === 'Backspace') { e.preventDefault(); onPad('back'); }
-    else if (k === 'Escape') { e.preventDefault(); onPad('clear'); }
-    else if (k === 'Enter' || k === 'NumpadEnter') { e.preventDefault(); if (state.pin.length === padMax()) onPad('go'); }
-  }
-
   /* ---------- login / logout ---------- */
+  // Vouchers has no login screen. People log in on the QCC Apps page (the hub) and are sent back here (?next=vouchers).
+  // This page trades the shared QCC login for a voucher session (the server asks Core), and sends the person to the
+  // QCC Apps page when there is no good login or no voucher access.
   function acceptLogin(res) {
     state.token = res.token;
     state.user = {
@@ -1204,14 +1086,14 @@ var VCH_APP = (function () {
     };
     ssSet(SS_TOKEN, res.token);
     ssSet(SS_USER, JSON.stringify(state.user));
-    writeHubSession(res);
-    setStep('id');
-    setText('e-login', '');
+    setText('e-gate', '');
+    setText('ok-gate', '');
     showScreen('screen-check');
     if (!state.configLoaded) loadConfig();
   }
 
-  function clearLogin() {
+  // Forget the voucher session of this tab (the shared QCC login stays).
+  function clearTabLogin() {
     var t = state.token;
     state.token = '';
     state.user = null;
@@ -1220,76 +1102,86 @@ var VCH_APP = (function () {
     ssSet(SS_TOKEN, '');
     ssSet(SS_USER, '');
     ssSet(SS_SHARED_NAME, '');
-    clearHubSession();
     if ($('m-list')) $('m-list').innerHTML = '';
     setText('m-counts', '');
     if (t) api('logout', { token: t }).catch(function () {});
   }
-
-  function doLogin() {
-    if (state.busy) return;
-    setText('e-login', '');
-    var v = String(state.pin || ($('in-id') && $('in-id').value) || '').replace(/\D/g, '');
-    if (state.step === 'id') {
-      if (!/^\d{5}$/.test(v)) { setText('e-login', 'Type your 5-digit ID.'); return; }
-      state.loginId = v;
-      setStep('pin');
-      return;
-    }
-    if (!/^\d{6}$/.test(v)) { setText('e-login', state.step === 'pin' ? 'Type your 6-digit PIN.' : 'PIN must be 6 digits.'); return; }
-    if (state.step === 'new') {
-      if (v === '000000') { setText('e-login', 'Pick a PIN other than 000000.'); setPin(''); return; }
-      state.newPin = v;
-      setStep('new2');
-      return;
-    }
-    if (state.step === 'new2') {
-      if (v !== state.newPin) { state.newPin = ''; setStep('new'); setText('e-login', 'PINs do not match. Try again.'); return; }
-      sendLogin('changePin', { id: state.loginId, pin: state.loginPin, newPin: state.newPin, newPin2: v });
-      return;
-    }
-    state.loginPin = v;
-    sendLogin('login', { id: state.loginId, pin: v });
-  }
-
-  function sendLogin(action, body) {
-    state.busy = true;
-    api(action, withDevice(body))
-      .then(function (res) {
-        if (res && res.ok) { acceptLogin(res); return; }
-        var reason = res && res.reason;
-        if (reason === 'mustchange') { setStep('new'); return; }
-        if (reason === 'newpin') { state.newPin = ''; setStep('new'); setText('e-login', res.error || 'Pick another PIN.'); return; }
-        // Logged in to Core but no voucher access: still share the QCC login with the other apps.
-        if (reason === 'noaccess') writeHubSession(res);
-        setStep('id'); // a wrong ID and a wrong PIN look the same, so start again from the ID
-        setText('e-login', (res && res.error) || 'Could not sign in.');
-      })
-      .catch(function (err) { setStep('id'); setText('e-login', shortErr(err)); })
-      .then(function () { state.busy = false; });
+  // Log out: the voucher session and the shared QCC login (every QCC app on this phone).
+  function clearLogin() {
+    clearTabLogin();
+    clearHubSession();
   }
 
   function doLogout() {
     clearLogin();
-    setStep('id');
-    setText('e-login', '');
-    showScreen('screen-login');
+    goHub({});
   }
 
-  function sessionEnded(res) {
-    if (res && res.reason === 'session') {
-      clearLogin();
-      showScreen('screen-login');
-      setText('e-login', res.error || 'Your session timed out. Enter your ID again.');
-      return true;
+  /* ---------- sending people to the QCC Apps page ---------- */
+  // opts: next (come back to Vouchers after logging in), why ('ended'|'inactive'|'norole'), noaccess (turned away)
+  function hubLink(opts) {
+    opts = opts || {};
+    var q = [];
+    if (opts.next) q.push('next=' + APP_KEY);
+    if (opts.noaccess) q.push('noaccess=' + APP_KEY);
+    if (opts.why) q.push('why=' + opts.why);
+    return HUB_URL + (q.length ? '?' + q.join('&') : '');
+  }
+  function hubUnset() { return !/^https:\/\/[^\s?#]+\/$/.test(HUB_URL); }
+  function goHub(opts) {
+    showScreen('screen-gate');
+    gateMessage('Going to the QCC Apps page…', '');
+    if (hubUnset()) { gateMessage('', 'The QCC Apps link is not set up yet.'); return; }
+    pub.navigate(hubLink(opts));
+  }
+  function gateMessage(ok, err, retry) {
+    setText('ok-gate', ok || '');
+    setText('e-gate', err || '');
+    show('btn-gate-retry', !!retry);
+    var link = $('link-gate-hub');
+    if (link) { link.href = hubUnset() ? '#' : hubLink({ next: true }); link.hidden = !(err || retry) || hubUnset(); }
+  }
+
+  // The result of trading the shared login for a voucher session, as an action for the gate.
+  function sendBack(r) {
+    if (r.kind === 'none') { if (r.ended) clearHubSession(); goHub({ next: true, why: r.ended ? 'ended' : '' }); }
+    else if (r.kind === 'ended') goHub({ next: true, why: r.why || 'ended' });
+    else if (r.kind === 'noaccess') goHub({ noaccess: true });
+    else { showScreen('screen-gate'); gateMessage('', r.msg || 'Could not sign in.', true); }
+  }
+
+  // Trade the shared QCC login for a voucher session. Resolves { ok:true } or { ok:false, kind, ... }.
+  function exchangeFromHub() {
+    var hub = readHubState();
+    if (!hub.session) return Promise.resolve({ ok: false, kind: 'none', ended: hub.ended });
+    return api('login', withDevice({ coreToken: String(hub.session.token), coreDeviceId: String(hub.session.deviceId) }))
+      .then(function (res) {
+        if (res && res.ok) { acceptLogin(res); return { ok: true }; }
+        var reason = res && res.reason;
+        if (reason === 'noaccess') return { ok: false, kind: 'noaccess' };
+        if (reason === 'expired' || reason === 'inactive') {
+          clearHubSession();
+          return { ok: false, kind: 'ended', why: reason === 'inactive' ? 'inactive' : 'ended' };
+        }
+        // Core could not be reached or something else went wrong: keep the shared login and let them try again.
+        return { ok: false, kind: 'error', msg: (res && res.error) || 'Could not sign in.' };
+      })
+      .catch(function (err) { return { ok: false, kind: 'error', msg: shortErr(err) }; });
+  }
+
+  // Page start (and "Try again"): use this tab's voucher session, or trade the shared QCC login for one.
+  function startGate() {
+    showScreen('screen-gate');
+    if (mode !== 'standalone' || canGas()) {
+      // The Apps Script page cannot see the QCC Apps login (different website): point to the QCC Apps page.
+      gateMessage('', 'QCC Vouchers opens from the QCC Apps page. Log in there first.', false);
+      return Promise.resolve(false);
     }
-    return false;
-  }
-
-  // Restore a tab session, or (standalone only) try the shared qcc_session silently.
-  function tryRestore() {
-    if (state.token) {
-      return api('session', withToken()).then(function (res) {
+    var hub = readHubState();
+    if (!hub.session && !state.token) { sendBack({ kind: 'none', ended: hub.ended }); return Promise.resolve(false); }
+    gateMessage('Checking your login…', '');
+    var first = state.token
+      ? api('session', withToken()).then(function (res) {
         if (res && res.ok) {
           state.user = {
             id: res.id, name: res.name, role: res.role, canManage: !!res.canManage,
@@ -1299,33 +1191,34 @@ var VCH_APP = (function () {
           showScreen('screen-check');
           return true;
         }
-        state.token = '';
-        state.user = null;
-        ssSet(SS_TOKEN, '');
-        ssSet(SS_USER, '');
-        return silentFromHub();
-      }).catch(function () { return silentFromHub(); });
-    }
-    return silentFromHub();
+        clearTabLogin();
+        return false;
+      }).catch(function () { clearTabLogin(); return false; })
+      : Promise.resolve(false);
+    return first.then(function (ok) {
+      if (ok) return true;
+      return exchangeFromHub().then(function (r) {
+        if (r.ok) return true;
+        sendBack(r);
+        return false;
+      });
+    });
   }
 
-  function silentFromHub() {
-    // The Apps Script /exec page is a different origin, so it cannot see the hub's localStorage.
-    if (canGas() || mode !== 'standalone') return Promise.resolve(false);
-    var hub = readHubSession();
-    if (!hub) return Promise.resolve(false);
-    return api('login', withDevice({ coreToken: String(hub.token), coreDeviceId: String(hub.deviceId) }))
-      .then(function (res) {
-        if (!res || !res.ok) {
-          // Keep the shared login if Core is only unreachable or this person just has no voucher access;
-          // clear it when Core says the login has ended.
-          if (res && (res.reason === 'expired' || res.reason === 'inactive')) clearHubSession();
-          return false;
-        }
-        acceptLogin(res);
-        return true;
-      })
-      .catch(function () { return false; });
+  // The voucher session ended in the middle of work (timed out, or Core says the login ended).
+  // Try the shared QCC login once more; if that is no good either, go to the QCC Apps page.
+  function sessionEnded(res) {
+    if (res && res.reason === 'session') {
+      clearTabLogin();
+      showScreen('screen-gate');
+      gateMessage('Checking your login…', '');
+      exchangeFromHub().then(function (r) {
+        if (r.ok) { setText('e-check', 'Your voucher session was renewed. Please try that again.'); return; }
+        sendBack(r);
+      });
+      return true;
+    }
+    return false;
   }
 
   function isSharedUser() { return !!(state.user && state.user.shared); }
@@ -1860,9 +1753,9 @@ var VCH_APP = (function () {
     state.apiUrl = u;
     lsSet(LS_URL, u);
     setText('e-setup', '');
-    showScreen('screen-login');
+    showScreen('screen-gate');
     loadConfig();
-    tryRestore().then(function (ok) { if (!ok) showScreen('screen-login'); });
+    startGate();
   }
 
   /* ---------- boot ---------- */
@@ -1892,18 +1785,12 @@ var VCH_APP = (function () {
       else showScreen('screen-check');
     });
     $('btn-logout').addEventListener('click', doLogout);
-    $('pin-pad').addEventListener('click', function (e) {
-      var b = e.target;
-      while (b && b !== $('pin-pad') && !b.getAttribute('data-k')) b = b.parentNode;
-      if (b && b.getAttribute('data-k')) onPad(b.getAttribute('data-k'));
+    $('btn-gate-retry').addEventListener('click', function () { startGate(); });
+    // Logged out on the QCC Apps page (or another QCC app) in another tab: leave here too.
+    window.addEventListener('storage', function (e) {
+      if (e.key !== QCC_SESSION || !state.token || mode !== 'standalone') return;
+      if (!readHubState().session) { clearTabLogin(); goHub({}); }
     });
-    $('in-id').addEventListener('input', function () { setPin($('in-id').value); if (state.pin.length === padMax()) doLogin(); });
-    $('in-id').addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); setPin(''); }
-    });
-    enter('in-id', function () { if (state.pin.length === padMax()) doLogin(); });
-    $('btn-login-back').addEventListener('click', function () { if (state.busy) return; setStep('id'); setText('e-login', ''); });
-    document.addEventListener('keydown', onLoginKey);
     $('tab-list').addEventListener('click', function () { switchTab('list'); loadList(); });
     $('tab-add').addEventListener('click', function () { switchTab('add'); });
     $('tab-bulk').addEventListener('click', function () { switchTab('bulk'); });
@@ -1925,8 +1812,6 @@ var VCH_APP = (function () {
     $('btn-gen-no').addEventListener('click', cancelGenerate);
     $('btn-gen-copy').addEventListener('click', function () { copyText(generatedText(), 'gen-copy-ok', 'Copied all codes.'); });
     $('btn-gen-csv').addEventListener('click', downloadGeneratedCsv);
-    renderPin();
-
     function markReady() {
       if (document.body) document.body.setAttribute('data-vch-ready', '1');
     }
@@ -1935,14 +1820,18 @@ var VCH_APP = (function () {
       markReady();
       return;
     }
-    showScreen('screen-login');
-    loadConfig();
-    tryRestore().then(function (ok) {
-      if (!ok && currentScreen() !== 'screen-check') showScreen('screen-login');
-    }).then(markReady, markReady);
+    showScreen('screen-gate');
+    if (mode === 'standalone') loadConfig();
+    startGate().then(markReady, markReady);
   }
 
-  return { boot: boot, state: state };
+  pub = {
+    boot: boot,
+    state: state,
+    // Tests replace this to see where a redirect would go.
+    navigate: function (url) { window.location.replace(url); }
+  };
+  return pub;
 })();
 
 
