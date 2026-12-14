@@ -75,6 +75,15 @@ h1 { font-size: 20px; margin: 0 0 4px; }
   min-height: 56px; padding: 6px 12px;
   background: var(--header); color: var(--header-ink);
 }
+.apps-back {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px; margin-left: -6px; padding: 0 12px;
+  border-radius: 10px; background: rgba(255,255,255,.16); color: #fff;
+  font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  touch-action: manipulation;
+}
+.apps-back:active { background: rgba(255,255,255,.3); }
 .brand { font-weight: 800; font-size: 18px; flex: 1 1 auto; }
 .who { font-size: 13px; opacity: .9; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who.shared { white-space: normal; max-width: 54vw; line-height: 1.25; font-size: 12px; overflow: hidden; }
@@ -159,6 +168,8 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.4; font-family: C
 <body>
 <div id="app">
   <header class="bar">
+    <!-- Back to the QCC Apps page. Plain link to the hub (no ?next); the shared login stays. The link is filled in by src/build.js. -->
+    <a class="apps-back" id="btn-apps" href="https://qccbakedoperations.github.io/" target="_top" aria-label="Back to QCC Apps">&larr; Apps</a>
     <span class="brand">QCC Vouchers</span>
     <span id="who" class="who" hidden></span>
     <button id="btn-mode" class="hbtn" type="button" hidden>List</button>
