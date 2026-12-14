@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>QCC Vouchers</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e2a5a">
+<style>
+:root {
+  --bg: #f1f3f8;
+  --card: #ffffff;
+  --ink: #1c2330;
+  --muted: #5c6b7a;
+  --line: #d5dde6;
+  --header: #1e2a5a;
+  --header-ink: #f8fafc;
+  --accent: #3341a8;
+  --accent-press: #27338a;
+  --pay: #15803d;
+  --pay-press: #116c34;
+  --danger: #d33;
+  --danger-bg: #fff4f4;
+  --warn: #b45309;
+  --shadow: 0 1px 3px rgba(16, 24, 40, .12);
+  --radius: 12px;
+  --tap: 56px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+}
+button, input, select, textarea { font: inherit; }
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+  min-height: var(--tap);
+  padding: 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+}
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  font-size: 18px;
+  border: 1px solid #c3ccd6;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+}
+label { display: block; font-size: 14px; font-weight: 700; margin: 14px 0 5px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.etext { color: var(--danger); font-size: 15px; font-weight: 700; margin-top: 8px; min-height: 0; }
+.etext:empty { display: none; }
+.oktext { color: var(--pay); font-size: 16px; font-weight: 700; margin-top: 10px; }
+.oktext:empty { display: none; }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.err { border-color: var(--danger) !important; background: var(--danger-bg); }
+
+#app { height: 100%; display: flex; flex-direction: column; }
+.bar {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 56px; padding: 6px 12px;
+  background: var(--header); color: var(--header-ink);
+}
+.brand { font-weight: 800; font-size: 18px; flex: 1 1 auto; }
+.who { font-size: 13px; opacity: .9; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who.shared { white-space: normal; max-width: 54vw; line-height: 1.25; font-size: 12px; overflow: hidden; }
+.hbtn { min-height: 44px; background: rgba(255,255,255,.16); color: #fff; font-size: 15px; }
+#main { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; }
+.screen { display: none; max-width: 560px; margin: 0 auto; }
+.screen.on { display: block; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
+.btn { width: 100%; margin-top: 14px; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:active { background: var(--accent-press); }
+.btn.pay { background: var(--pay); color: #fff; }
+.btn.pay:active { background: var(--pay-press); }
+.btn.ghost { background: #e8ecf4; color: var(--ink); }
+.btn.danger { background: var(--danger); color: #fff; }
+.row2 { display: flex; gap: 10px; }
+.row2 .btn { flex: 1 1 0; }
+
+.result { text-align: center; }
+.banner { border-radius: 10px; padding: 16px 10px; color: #fff; font-size: 24px; font-weight: 800; letter-spacing: .02em; }
+.banner.valid { background: #15803d; }
+.banner.used { background: #b91c1c; }
+.banner.expired { background: #b45309; }
+.banner.cancelled { background: #44403c; }
+.banner.notfound { background: #64748b; }
+.banner.problem, .banner.badexpiry { background: #a16207; }
+.banner.marked { background: #15803d; }
+.rcode { font-family: Consolas, Menlo, monospace; font-size: 22px; font-weight: 800; margin: 12px 0 2px; word-break: break-all; }
+.rdesc { font-size: 17px; margin: 2px 0; }
+.rmsg { font-size: 17px; line-height: 1.4; margin: 8px 0; }
+#mark-form { text-align: left; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; }
+.confirm { margin-top: 14px; border: 2px solid var(--warn); background: #fffbeb; border-radius: 10px; padding: 12px; }
+.confirm-text { font-size: 17px; font-weight: 700; line-height: 1.4; }
+.foot { text-align: center; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.tab { flex: 1 1 0; background: #e2e7f1; color: var(--ink); min-height: 48px; font-size: 15px; padding: 0 6px; }
+.tab.on { background: var(--accent); color: #fff; }
+.tab.lock { flex: 0 0 76px; background: #f1d9d9; color: #7f1d1d; }
+.pane[hidden], [hidden] { display: none !important; }
+.counts { margin-top: 10px; }
+
+.vrow { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 10px; overflow: hidden; }
+.vhead { display: block; width: 100%; text-align: left; background: #fff; color: var(--ink); min-height: 64px; padding: 10px 14px; font-weight: 400; }
+.vtop { display: flex; align-items: center; gap: 8px; }
+.vcode { font-family: Consolas, Menlo, monospace; font-weight: 800; font-size: 16px; flex: 1 1 auto; word-break: break-all; }
+.chip { font-size: 12px; font-weight: 800; color: #fff; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+.chip.valid { background: #15803d; } .chip.used { background: #b91c1c; } .chip.expired { background: #b45309; }
+.chip.cancelled { background: #44403c; } .chip.badexpiry { background: #a16207; }
+.vsub { color: var(--muted); font-size: 14px; margin-top: 3px; }
+.vbody { padding: 4px 14px 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+.vbody .k { color: var(--muted); font-size: 13px; }
+.vbody dl { margin: 8px 0; }
+.vbody dt { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.vbody dd { margin: 0; word-break: break-word; }
+.mpanel { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 4px; }
+.addres { margin-top: 12px; text-align: center; border-top: 1px solid var(--line); padding-top: 8px; }
+
+.hbtn-out { background: rgba(255,255,255,.12); font-size: 14px; }
+.pin-display {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: .35em;
+  margin: 8px 0 14px;
+  min-height: 40px;
+  font-family: Consolas, Menlo, monospace;
+}
+.login-who { text-align: center; font-weight: 700; margin: 0; min-height: 0; }
+.login-who:empty { display: none; }
+.link-btn { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
+.link-btn[hidden] { display: none; }
+.pin-hidden {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pad button {
+  min-height: 56px;
+  font-size: 22px;
+  background: #e8ecf4;
+  color: var(--ink);
+}
+.pad button:active { background: #d3dae6; }
+.pad .pad-back { font-size: 20px; background: #f1d9d9; color: #7f1d1d; }
+.pad .pad-go { font-size: 18px; background: var(--accent); color: #fff; }
+.mark-as { font-size: 16px; font-weight: 700; color: var(--ink); margin: 12px 0 0; }
+
+.tabs { flex-wrap: wrap; }
+textarea { min-height: 160px; resize: vertical; line-height: 1.4; font-family: Consolas, Menlo, monospace; font-size: 16px; }
+.mono { font-family: Consolas, Menlo, monospace; }
+.preview-list { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-height: 360px; overflow-y: auto; }
+.prow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 8px 10px; border-top: 1px solid var(--line); font-size: 14px; }
+.prow:first-child { border-top: 0; }
+.prow .pcode { font-family: Consolas, Menlo, monospace; font-weight: 800; word-break: break-all; }
+.prow .pstat { font-weight: 800; font-size: 12px; text-transform: none; white-space: nowrap; }
+.prow .pmeta { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.prow.ok { background: #f0fdf4; }
+.prow.ok .pstat { color: #15803d; }
+.prow.duplicate, .prow.exists, .prow.badcode, .prow.baddate { background: #fff7ed; }
+.prow.duplicate .pstat, .prow.exists .pstat, .prow.badcode .pstat, .prow.baddate .pstat { color: #b45309; }
+.gen-list { text-align: left; margin: 10px 0; font-family: Consolas, Menlo, monospace; font-size: 15px; font-weight: 700; line-height: 1.5; max-height: 280px; overflow-y: auto; word-break: break-all; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <span class="brand">QCC Vouchers</span>
+    <span id="who" class="who" hidden></span>
+    <button id="btn-mode" class="hbtn" type="button" hidden>List</button>
+    <button id="btn-logout" class="hbtn hbtn-out" type="button" hidden>Log out</button>
+  </header>
+
+  <main id="main">
+    <!-- Standalone copy: the sheet link has not been set yet -->
+    <section id="screen-setup" class="screen">
+      <div class="card">
+        <h1>Connect to the voucher sheet</h1>
+        <p class="hint">Paste the web app link of the voucher sheet (it ends in /exec). You only do this once on this device.</p>
+        <label for="in-url">Sheet link</label>
+        <input id="in-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+        <div id="e-setup" class="etext" role="alert"></div>
+        <button id="btn-url" class="btn primary" type="button">Save link</button>
+      </div>
+    </section>
+
+    <!-- Sign in: 5-digit QCC ID, then 6-digit PIN -->
+    <section id="screen-login" class="screen">
+      <div class="card">
+        <h1>Sign in</h1>
+        <p id="login-hint" class="hint">Type your 5-digit QCC ID.</p>
+        <p id="login-who" class="login-who"></p>
+        <div id="pin-display" class="pin-display" aria-live="polite">○○○○○</div>
+        <input id="in-id" class="pin-hidden" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="QCC ID">
+        <div id="pin-pad" class="pad" role="group" aria-label="Number pad">
+          <button type="button" data-k="1">1</button>
+          <button type="button" data-k="2">2</button>
+          <button type="button" data-k="3">3</button>
+          <button type="button" data-k="4">4</button>
+          <button type="button" data-k="5">5</button>
+          <button type="button" data-k="6">6</button>
+          <button type="button" data-k="7">7</button>
+          <button type="button" data-k="8">8</button>
+          <button type="button" data-k="9">9</button>
+          <button type="button" data-k="back" class="pad-back" aria-label="Backspace">⌫</button>
+          <button type="button" data-k="0">0</button>
+          <button type="button" data-k="go" class="pad-go">OK</button>
+        </div>
+        <div id="e-login" class="etext" role="alert"></div>
+        <button type="button" id="btn-login-back" class="link-btn" hidden>Use another ID</button>
+      </div>
+    </section>
+
+    <!-- Staff: check a voucher -->
+    <section id="screen-check" class="screen">
+      <div class="card">
+        <h1>Check a voucher</h1>
+        <label for="in-code">Voucher code</label>
+        <input id="in-code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60" placeholder="e.g. QCC-7K3M-9PXA" enterkeyhint="search">
+        <div id="e-check" class="etext" role="alert"></div>
+        <button id="btn-check" class="btn primary" type="button">Check voucher</button>
+      </div>
+
+      <div id="result" class="card result" hidden>
+        <div id="res-banner" class="banner"></div>
+        <div id="res-code" class="rcode"></div>
+        <div id="res-desc" class="rdesc"></div>
+        <div id="res-msg" class="rmsg"></div>
+
+        <div id="mark-form" hidden>
+          <label for="sel-outlet">Outlet</label>
+          <select id="sel-outlet"></select>
+          <p id="mark-as" class="hint mark-as"></p>
+          <div id="shared-name-wrap" hidden>
+            <label for="in-staff-name">Your name</label>
+            <input id="in-staff-name" type="text" autocomplete="name" maxlength="60" placeholder="Type your own name">
+          </div>
+          <div id="e-mark" class="etext" role="alert"></div>
+          <button id="btn-mark" class="btn pay" type="button">Mark as used</button>
+          <div id="mark-confirm" class="confirm" hidden>
+            <div id="confirm-text" class="confirm-text"></div>
+            <div class="row2">
+              <button id="btn-confirm" class="btn pay" type="button">Yes, mark as used</button>
+              <button id="btn-confirm-cancel" class="btn ghost" type="button">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <div id="ok-mark" class="oktext"></div>
+        <button id="btn-another" class="btn ghost" type="button" hidden>Check another voucher</button>
+      </div>
+      <p class="foot hint" id="foot-note"></p>
+    </section>
+
+    <!-- Manager: list and add (unlocked automatically for Manager / Superadmin) -->
+    <section id="screen-manager" class="screen">
+      <div class="tabs">
+        <button id="tab-list" class="tab on" type="button">Vouchers</button>
+        <button id="tab-add" class="tab" type="button">Add one</button>
+        <button id="tab-bulk" class="tab" type="button">Add many</button>
+      </div>
+
+      <div id="pane-list" class="pane">
+        <div class="card">
+          <label for="in-search">Search</label>
+          <input id="in-search" type="search" autocomplete="off" placeholder="Code, description, outlet or name">
+          <label for="sel-filter">Show</label>
+          <select id="sel-filter">
+            <option value="all">All vouchers</option>
+            <option value="valid">Not used</option>
+            <option value="used">Used</option>
+            <option value="expired">Expired</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <div id="m-counts" class="hint counts"></div>
+          <div id="e-list" class="etext" role="alert"></div>
+          <button id="btn-refresh" class="btn ghost" type="button">Refresh list</button>
+        </div>
+        <div id="m-list"></div>
+      </div>
+
+      <div id="pane-add" class="pane" hidden>
+        <div class="card">
+          <h1>Add a voucher</h1>
+          <label for="add-code">Code (leave empty to make one)</label>
+          <input id="add-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" placeholder="Empty = make a random code">
+          <label for="add-desc">Description / value</label>
+          <input id="add-desc" type="text" autocomplete="off" maxlength="200" placeholder="e.g. RM5 off any drink">
+          <label for="add-exp">Expires (date and time)</label>
+          <input id="add-exp" type="datetime-local">
+          <label for="add-note">Note (managers only)</label>
+          <input id="add-note" type="text" autocomplete="off" maxlength="200" placeholder="Optional">
+          <div id="e-add" class="etext" role="alert"></div>
+          <button id="btn-add" class="btn primary" type="button">Add voucher</button>
+          <div id="add-result" class="addres" hidden>
+            <div id="add-ok" class="oktext"></div>
+            <div id="add-newcode" class="rcode"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-bulk" class="pane" hidden>
+        <div class="card">
+          <h1>Paste codes</h1>
+          <p class="hint">One code per line. You can also paste <span class="mono">CODE, description, expiry</span> (commas or a copy from Excel / Sheets). Shared description and expiry below are used when a line does not have its own.</p>
+          <label for="bulk-text">Codes</label>
+          <textarea id="bulk-text" rows="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XMAS-0001&#10;XMAS-0002, RM5 off, 31/12/2027 11:59 PM"></textarea>
+          <label for="bulk-desc">Default description / value</label>
+          <input id="bulk-desc" type="text" autocomplete="off" maxlength="200" placeholder="Used when a line has no description">
+          <label for="bulk-exp">Default expiry (date and time)</label>
+          <input id="bulk-exp" type="datetime-local">
+          <label for="bulk-note">Note (managers only, applied to every added row)</label>
+          <input id="bulk-note" type="text" autocomplete="off" maxlength="200" placeholder="Optional">
+          <div id="e-bulk" class="etext" role="alert"></div>
+          <button id="btn-bulk-preview" class="btn primary" type="button">Preview</button>
+          <div id="bulk-preview" class="preview-list" hidden></div>
+          <div id="bulk-preview-sum" class="hint" hidden></div>
+          <button id="btn-bulk-save" class="btn pay" type="button" hidden>Add valid vouchers</button>
+          <div id="bulk-ok" class="oktext"></div>
+        </div>
+
+        <div class="card">
+          <h1>Generate a batch</h1>
+          <p class="hint">Makes unique random codes (no look-alike letters or digits) and saves them. You can then copy or download the list.</p>
+          <label for="gen-count">How many codes (1–500)</label>
+          <input id="gen-count" type="number" inputmode="numeric" min="1" max="500" step="1" value="10">
+          <label for="gen-prefix">Prefix (optional)</label>
+          <input id="gen-prefix" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="Empty = QCC-….  e.g. XMAS">
+          <label for="gen-desc">Description / value</label>
+          <input id="gen-desc" type="text" autocomplete="off" maxlength="200" placeholder="e.g. RM5 off any drink">
+          <label for="gen-exp">Expires (date and time)</label>
+          <input id="gen-exp" type="datetime-local">
+          <label for="gen-note">Note (managers only)</label>
+          <input id="gen-note" type="text" autocomplete="off" maxlength="200" placeholder="Optional">
+          <div id="e-gen" class="etext" role="alert"></div>
+          <button id="btn-gen" class="btn primary" type="button">Generate and save</button>
+          <div id="gen-confirm" class="confirm" hidden>
+            <div id="gen-confirm-text" class="confirm-text"></div>
+            <div class="row2">
+              <button id="btn-gen-yes" class="btn pay" type="button">Yes, create them</button>
+              <button id="btn-gen-no" class="btn ghost" type="button">Cancel</button>
+            </div>
+          </div>
+          <div id="gen-result" class="addres" hidden>
+            <div id="gen-ok" class="oktext"></div>
+            <div id="gen-list" class="gen-list"></div>
+            <div class="row2">
+              <button id="btn-gen-copy" class="btn ghost" type="button">Copy all</button>
+              <button id="btn-gen-csv" class="btn ghost" type="button">Download CSV</button>
+            </div>
+            <div id="gen-copy-ok" class="oktext"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/**
+ * QCC Vouchers shared logic: voucher codes, dates and times (Asia/Kuching), voucher status, text cleaning.
+ * Plain ES5, no module system.
+ * Used by the Apps Script backend, the web app, and Node tests.
+ * Attaches a VCH object to the global scope (this / window / global).
+ */
+var VCH = (function () {
+  var APP_VERSION = '0.5.0';
+  var TZ_NAME = 'Asia/Kuching';
+  var TZ_OFFSET_MINUTES = 480; // Asia/Kuching / Kuala Lumpur (UTC+8, no daylight saving)
+  var DAY_MS = 86400000;
+  var MIN_CODE_LEN = 4;
+  var MAX_CODE_LEN = 40;
+  var MAX_BULK_LINES = 2000;
+  var MAX_GENERATE = 500;
+  var WRITE_CHUNK = 500;
+  var MAX_EXPIRY_DAYS = 3660;
+  var CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0 or 1 (they look alike)
+  var MANAGER_ROLES = ['Manager', 'Superadmin'];
+  var DEFAULT_API_URL = '__TEST_API_URL__';
+
+  var RELEASE_NOTES = [
+    { version: '0.5.0', date: '2026-12-14', notes: [
+      'Sign in with your 5-digit QCC ID, then your 6-digit PIN.',
+      'If your PIN is still 000000 you are asked to pick your own PIN (typed twice) before carrying on.',
+      'Already logged in to QCC Core or the QCC home page on this browser? Vouchers opens without asking again.',
+      'If a manager resets your PIN or marks you Left in Core, your voucher login ends within a few minutes.',
+      'The number pad works with a keyboard too: digits, Backspace, Escape to clear, Enter to go.'
+    ] },
+    { version: '0.4.0', date: '2026-12-05', notes: [
+      'Shared IDs (for example East Malaysia Vouchers) ask the person to type their own name when marking a voucher used.',
+      'The sheet records the typed name, the shared ID, and the shared account name in a new Shared ID used column.'
+    ] },
+    { version: '0.3.0', date: '2026-12-05', notes: [
+      'Managers can paste many voucher codes at once, or generate a batch of unique codes to copy or download.',
+      'A real (non-test) build is prepared for go-live, with no TEST banner and no seeded test vouchers.'
+    ] },
+    { version: '0.2.0', date: '2026-12-05', notes: [
+      'Everyone signs in with their 5-digit QCC ID. The staff name is filled in from the staff list.',
+      'Managers and Superadmins get the voucher list automatically after the same login.',
+      'Sign-in is shared with the QCC home page on the same website (qcc_session).'
+    ] },
+    { version: '0.1.0', date: '2026-12-05', notes: [
+      'First test version of the QCC voucher checker.',
+      'Staff check one voucher code and mark it used (outlet, time and their name are recorded).',
+      'Managers unlock with their 5-digit QCC ID, add vouchers, search the list and mark vouchers used.'
+    ] }
+  ];
+
+  // The 13 active QCC outlets (same names as QCC Core). Seeds the Outlets tab; managers can edit it in the sheet.
+  var DEFAULT_OUTLETS = [
+    'QCC Baked Melawati Mall',
+    'QCC Baked IOI City Mall',
+    'QCC Baked AEON Nilai',
+    'QCC Baked iCity',
+    'QCC Baked Lab Semenyih',
+    'QCC Baked MyTown Mall',
+    'QCC Baked Lab Inanam',
+    'QCC Baked IMAGO',
+    'QCC Baked Suria Sabah',
+    'QCC Baked Centerpoint Ground Floor',
+    'QCC Baked Centerpoint First Floor',
+    'QCC Baked Parklane City Benoni',
+    'QCC Baked Labuan'
+  ];
+
+  var STATES = ['valid', 'used', 'expired', 'cancelled', 'badexpiry'];
+  var CANCELLED_WORDS = ['void', 'voided', 'cancelled', 'canceled', 'cancel', 'invalid'];
+  var USED_WORDS = ['used', 'yes', 'redeemed', 'claimed', 'done'];
+
+  var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  var MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------------- codes ---------------- */
+  // Display form: UPPERCASE, no spaces, one kind of dash, only A-Z 0-9 - _
+  function normalizeCode(v) {
+    var s = String(v == null ? '' : v).toUpperCase();
+    s = s.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\s\u00a0\u200b-\u200d\ufeff]+/g, '');
+    s = s.replace(/[^A-Z0-9_\-]/g, '').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+    return s;
+  }
+  // Match form: letters and digits only, so TEST-0001, test 0001 and TEST0001 are the same voucher.
+  function codeKey(v) { return normalizeCode(v).replace(/[^A-Z0-9]/g, ''); }
+  function isValidCodeKey(key) {
+    key = String(key || '');
+    return key.length >= MIN_CODE_LEN && key.length <= MAX_CODE_LEN && /^[A-Z0-9]+$/.test(key);
+  }
+  // randInt(n) must return a whole number from 0 to n-1 (use a secure source on the server).
+  function generateCode(randInt, prefix) {
+    function group(n) {
+      var s = '';
+      for (var i = 0; i < n; i++) s += CODE_ALPHABET.charAt(randInt(CODE_ALPHABET.length));
+      return s;
+    }
+    var p = normalizeCode(prefix == null || String(prefix).trim() === '' ? 'QCC' : prefix);
+    if (!p) p = 'QCC';
+    return p + '-' + group(4) + '-' + group(4);
+  }
+  function prefixError(prefix) {
+    var raw = String(prefix == null ? '' : prefix).trim();
+    if (!raw) return '';
+    var p = normalizeCode(raw);
+    var key = codeKey(p);
+    if (!key) return 'The prefix can only use letters, numbers, dashes or underscores.';
+    if (key.length > MAX_CODE_LEN - 8) return 'That prefix is too long.';
+    return '';
+  }
+  // Split one pasted line. Tabs (Excel / Sheets copy) win over commas; quotes are tolerated.
+  function splitCsvLine(line) {
+    var s = String(line == null ? '' : line);
+    if (s.indexOf('\t') >= 0) {
+      return s.split('\t').map(function (x) { return String(x).replace(/^["']+|["']+$/g, '').trim(); });
+    }
+    var out = [], cur = '', inQ = false, q = '', i, c;
+    for (i = 0; i < s.length; i++) {
+      c = s.charAt(i);
+      if (inQ) {
+        if (c === q) {
+          if (s.charAt(i + 1) === q) { cur += q; i++; }
+          else inQ = false;
+        } else cur += c;
+      } else if (c === '"' || c === "'") { inQ = true; q = c; }
+      else if (c === ',') { out.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  function isHeaderLine(fields) {
+    var first = String(fields[0] || '').replace(/[^A-Za-z]/g, '').toLowerCase();
+    return first === 'code' || first === 'codes' || first === 'voucher' || first === 'vouchers' || first === 'vouchercode' || first === 'vouchercodes';
+  }
+  function parsePasteLines(text) {
+    var parts = String(text == null ? '' : text).split(/\r\n|\n|\r/);
+    var rows = [], skippedHeader = false;
+    for (var i = 0; i < parts.length; i++) {
+      var raw = String(parts[i] || '').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
+      if (!raw) continue;
+      var fields = splitCsvLine(raw);
+      if (!rows.length && !skippedHeader && isHeaderLine(fields)) { skippedHeader = true; continue; }
+      rows.push({
+        lineNo: i + 1,
+        raw: raw,
+        code: fields[0] || '',
+        description: fields.length > 1 ? fields[1] : '',
+        expires: fields.length > 2 ? fields.slice(2).join(', ') : ''
+      });
+    }
+    return rows;
+  }
+  function parseExpiryValue(v) {
+    if (v == null || v === '') return null;
+    var ms = parseInputValue(v);
+    if (ms != null) return ms;
+    var p = parseDateTime(v);
+    return p ? expiryMs(p) : null;
+  }
+  function expiryProblem(ms, now) {
+    now = now == null ? Date.now() : now;
+    if (ms == null || !isFinite(ms)) return 'bad date';
+    if (ms <= now) return 'The expiry must be in the future.';
+    if (ms > now + MAX_EXPIRY_DAYS * DAY_MS) return 'The expiry is too far away. Check the year.';
+    return '';
+  }
+  var PASTE_LABELS = {
+    ok: 'ok',
+    duplicate: 'duplicate in list',
+    exists: 'already exists',
+    badcode: 'bad code',
+    baddate: 'bad date'
+  };
+  /**
+   * Classify pasted voucher lines. opts: { defaultDescription, defaultExpires, now, existingKeys }.
+   * existingKeys is an object of codeKey -> true for codes already on the sheet.
+   */
+  function evaluatePaste(text, opts) {
+    opts = opts || {};
+    var now = opts.now == null ? Date.now() : opts.now;
+    var existing = opts.existingKeys || {};
+    var defDesc = cleanText(opts.defaultDescription, 200);
+    var defExp = parseExpiryValue(opts.defaultExpires);
+    var rows = parsePasteLines(text);
+    var seen = {};
+    var out = [];
+    var counts = { ok: 0, duplicate: 0, exists: 0, badcode: 0, baddate: 0, total: rows.length };
+    rows.forEach(function (row) {
+      var rec = {
+        lineNo: row.lineNo,
+        raw: row.raw,
+        code: '',
+        description: cleanText(row.description || defDesc, 200),
+        expiresMs: null,
+        expiresText: '',
+        status: 'ok',
+        label: PASTE_LABELS.ok,
+        error: ''
+      };
+      var typed = String(row.code || '').trim();
+      var code = normalizeCode(typed);
+      rec.code = code;
+      if (!typed || !isValidCodeKey(codeKey(code))) {
+        rec.status = 'badcode';
+        rec.label = PASTE_LABELS.badcode;
+        rec.error = 'The code needs 4 to 40 letters or numbers.';
+      } else {
+        var key = codeKey(code);
+        if (seen[key]) {
+          rec.status = 'duplicate';
+          rec.label = PASTE_LABELS.duplicate;
+          rec.error = 'This code is already in the paste.';
+        } else if (existing[key]) {
+          rec.status = 'exists';
+          rec.label = PASTE_LABELS.exists;
+          rec.error = 'That code already exists.';
+        }
+        seen[key] = true;
+      }
+      if (rec.status === 'ok') {
+        var expSrc = String(row.expires || '').trim();
+        rec.expiresMs = expSrc ? parseExpiryValue(expSrc) : defExp;
+        var prob = expiryProblem(rec.expiresMs, now);
+        if (prob) {
+          rec.status = 'baddate';
+          rec.label = PASTE_LABELS.baddate;
+          rec.error = rec.expiresMs == null ? (defExp == null && !expSrc ? 'This line has no expiry (set a default expiry, or type one on the line).' : 'That expiry date cannot be read.') : prob;
+        } else {
+          rec.expiresText = formatDateTime(rec.expiresMs);
+        }
+      } else if (String(row.expires || '').trim()) {
+        rec.expiresMs = parseExpiryValue(row.expires);
+        if (rec.expiresMs) rec.expiresText = formatDateTime(rec.expiresMs);
+      }
+      counts[rec.status] = (counts[rec.status] || 0) + 1;
+      out.push(rec);
+    });
+    return { lines: out, counts: counts, canAdd: counts.ok };
+  }
+  function csvEscape(v) {
+    var s = String(v == null ? '' : v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function vouchersToCsv(rows) {
+    var lines = ['Code,Description,Expires'];
+    (rows || []).forEach(function (r) {
+      lines.push([csvEscape(r.code), csvEscape(r.description), csvEscape(r.expiresText || r.expires || '')].join(','));
+    });
+    return lines.join('\n') + '\n';
+  }
+
+  /* ---------------- text ---------------- */
+  function cleanText(v, max) {
+    var s = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f\u200b-\u200d\ufeff]/g, ' ').replace(/\s+/g, ' ').trim();
+    s = s.replace(/^[=@]+/, '').trim(); // never start a cell like a formula
+    if (max && s.length > max) s = s.slice(0, max).trim();
+    return s;
+  }
+  function hasLetter(s) {
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c.toLowerCase() !== c.toUpperCase() || /[\u4e00-\u9fff\u0600-\u06ff]/.test(c)) return true;
+    }
+    return false;
+  }
+  function cleanName(v) { return cleanText(v, 60); }
+  function validName(s) { return s.length >= 2 && hasLetter(s); }
+
+  /* ---------------- time (always Asia/Kuching wall time) ---------------- */
+  function wallToMs(y, mo, d, h, mi, s) {
+    return Date.UTC(y, mo - 1, d, h || 0, mi || 0, s || 0) - TZ_OFFSET_MINUTES * 60000;
+  }
+  function partsOf(ms) {
+    var x = new Date(ms + TZ_OFFSET_MINUTES * 60000);
+    return {
+      y: x.getUTCFullYear(), mo: x.getUTCMonth() + 1, d: x.getUTCDate(),
+      h: x.getUTCHours(), mi: x.getUTCMinutes(), s: x.getUTCSeconds(), dow: x.getUTCDay()
+    };
+  }
+  function validWall(y, mo, d, h, mi, s) {
+    if (!(y >= 2000 && y <= 2100)) return false;
+    if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return false;
+    if (!(h >= 0 && h <= 23 && mi >= 0 && mi <= 59 && s >= 0 && s <= 59)) return false;
+    var x = new Date(Date.UTC(y, mo - 1, d));
+    return x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d;
+  }
+  function parseTimeText(t) {
+    if (t == null || t === '') return { h: 0, mi: 0, s: 0, none: true };
+    var m = /^(\d{1,2})(?:[:.](\d{2})(?::(\d{2}))?)?\s*([ap])\.?m\.?$/i.exec(t) || /^(\d{1,2})[:.](\d{2})(?::(\d{2}))?$/.exec(t);
+    if (!m) return null;
+    var h = parseInt(m[1], 10), mi = m[2] ? parseInt(m[2], 10) : 0, s = m[3] ? parseInt(m[3], 10) : 0;
+    var ap = m[4] ? m[4].toLowerCase() : '';
+    if (ap) {
+      if (h < 1 || h > 12) return null;
+      if (ap === 'a' && h === 12) h = 0;
+      if (ap === 'p' && h < 12) h += 12;
+    }
+    return { h: h, mi: mi, s: s, none: false };
+  }
+  function monthFromName(w) {
+    var i = MONTHS.indexOf(String(w || '').slice(0, 3).toLowerCase());
+    return i < 0 ? 0 : i + 1;
+  }
+  function fromParts(y, mo, d, time) {
+    if (y < 100) y += 2000;
+    if (!time) return null;
+    if (!validWall(y, mo, d, time.h, time.mi, time.s)) return null;
+    return { ms: wallToMs(y, mo, d, time.h, time.mi, time.s), dateOnly: !!time.none };
+  }
+  /**
+   * Reads a date and time that was typed by hand or stored by Sheets.
+   * Accepts Date objects, Sheets serial numbers, ISO text (with or without zone), 2026-12-31 23:59,
+   * 31/12/2026 11:59 PM (day first), 31 Dec 2026 23:59 and Dec 31, 2026 11:59 pm.
+   * Text without a zone is read as Asia/Kuching time.
+   * Returns { ms, dateOnly } or null. dateOnly means no time of day was given.
+   */
+  function parseDateTime(v) {
+    if (v == null || v === '') return null;
+    var ms;
+    if (Object.prototype.toString.call(v) === '[object Date]') {
+      ms = v.getTime();
+      if (isNaN(ms)) return null;
+      var p0 = partsOf(ms);
+      if (p0.y < 2000 || p0.y > 2100) return null;
+      return { ms: ms, dateOnly: p0.h === 0 && p0.mi === 0 && p0.s === 0 };
+    }
+    if (typeof v === 'number') {
+      if (!isFinite(v)) return null;
+      if (v > 1e11) { // epoch milliseconds
+        var pe = partsOf(v);
+        return pe.y >= 2000 && pe.y <= 2100 ? { ms: v, dateOnly: false } : null;
+      }
+      if (v < 36526 || v > 73415) return null; // Sheets serial for years 2000 to 2100
+      ms = Math.round(Date.UTC(1899, 11, 30) + v * DAY_MS) - TZ_OFFSET_MINUTES * 60000;
+      var wholeDay = Math.abs(v - Math.round(v)) < 1e-9;
+      return { ms: ms, dateOnly: wholeDay };
+    }
+    var s = String(v).replace(/[\u00a0\u200b-\u200d\ufeff]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    s = s.replace(/^(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\.?,?\s+/i, '');
+    var m;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+      var iso = s.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+      ms = Date.parse(iso);
+      if (isNaN(ms)) return null;
+      var pi = partsOf(ms);
+      return pi.y >= 2000 && pi.y <= 2100 ? { ms: ms, dateOnly: false } : null;
+    }
+    m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T,]+(.+))?$/.exec(s);
+    if (m) return fromParts(+m[1], +m[2], +m[3], parseTimeText(m[4]));
+    m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})(?:[ T,]+(.+))?$/.exec(s);
+    if (m) return fromParts(+m[3], +m[2], +m[1], parseTimeText(m[4]));
+    m = /^(\d{1,2})[ \-\/.]([A-Za-z]{3,9})\.?,?[ \-\/.]*(\d{2}|\d{4})(?:[ T,]+(.+))?$/.exec(s);
+    if (m && monthFromName(m[2])) return fromParts(+m[3], monthFromName(m[2]), +m[1], parseTimeText(m[4]));
+    m = /^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?:[ T,]+(.+))?$/.exec(s);
+    if (m && monthFromName(m[1])) return fromParts(+m[3], monthFromName(m[1]), +m[2], parseTimeText(m[4]));
+    return null;
+  }
+  // A date with no time of day expires at the end of that day (23:59:59).
+  function expiryMs(parsed) {
+    if (!parsed) return null;
+    return parsed.dateOnly ? parsed.ms + DAY_MS - 1000 : parsed.ms;
+  }
+  function formatDateTime(ms) {
+    var p = partsOf(ms);
+    var h12 = p.h % 12 === 0 ? 12 : p.h % 12;
+    return DAY_LABELS[p.dow] + ' ' + p.d + ' ' + MONTH_LABELS[p.mo - 1] + ' ' + p.y + ', ' + h12 + ':' + pad2(p.mi) + ' ' + (p.h < 12 ? 'AM' : 'PM');
+  }
+  function formatStamp(ms) {
+    var p = partsOf(ms);
+    return p.y + '-' + pad2(p.mo) + '-' + pad2(p.d) + ' ' + pad2(p.h) + ':' + pad2(p.mi);
+  }
+  // Value for <input type="datetime-local">
+  function formatInputValue(ms) { return formatStamp(ms).replace(' ', 'T'); }
+  // Reads the value of <input type="datetime-local"> as Asia/Kuching wall time
+  function parseInputValue(str) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(str || '').trim());
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], s = m[6] ? +m[6] : 0;
+    if (!validWall(y, mo, d, h, mi, s)) return null;
+    return wallToMs(y, mo, d, h, mi, s);
+  }
+  function endOfDayInput(ms) {
+    var p = partsOf(ms);
+    return p.y + '-' + pad2(p.mo) + '-' + pad2(p.d) + 'T23:59';
+  }
+
+  /* ---------------- voucher status ---------------- */
+  /**
+   * f: { status, usedOutlet, usedAt, usedBy, usedById, sharedIdUsed, expires } as read from the sheet (any cell types).
+   * Order: Cancelled/Void, then Used, then Expired, then Valid.
+   * A recorded use always beats expiry. The app (staff and manager) cannot mark an expired
+   * voucher used; only a hand edit on the Vouchers sheet can (Keith, 5 Dec 2026).
+   * A row is Used when, after trim and ignoring case:
+   *   - Status is exactly Used, Yes, Redeemed, Claimed or Done, or
+   *   - any of Used at outlet, Used date time, Used by (name), Used by ID or Shared ID used is filled in
+   *   (the other use columns may be blank; a hand-typed date is fine, even if unreadable).
+   */
+  function voucherState(f, nowMs) {
+    var st = String(f.status == null ? '' : f.status).trim().toLowerCase();
+    var exp = expiryMs(parseDateTime(f.expires));
+    var out = { state: 'valid', expiresMs: exp };
+    if (CANCELLED_WORDS.indexOf(st) >= 0) { out.state = 'cancelled'; return out; }
+    function filled(v) { return String(v == null ? '' : v).trim() !== ''; }
+    var hasUse = filled(f.usedOutlet) || filled(f.usedAt) || filled(f.usedBy) || filled(f.usedById) || filled(f.sharedIdUsed);
+    if (USED_WORDS.indexOf(st) >= 0 || hasUse) { out.state = 'used'; return out; }
+    if (exp == null) { out.state = 'badexpiry'; return out; }
+    if (nowMs > exp) { out.state = 'expired'; return out; }
+    return out;
+  }
+
+  function stateTitle(state) {
+    return {
+      valid: 'NOT USED', used: 'ALREADY USED', expired: 'EXPIRED', cancelled: 'CANCELLED',
+      badexpiry: 'CHECK WITH MANAGER', notfound: 'NOT FOUND', problem: 'CHECK WITH MANAGER'
+    }[state] || 'UNKNOWN';
+  }
+
+  function isManagerRole(role) { return MANAGER_ROLES.indexOf(String(role || '')) >= 0; }
+  // Core checkLogin `shared` flag: true|false, missing = false. Also accepts "true" / 1.
+  function isShared(v) {
+    if (v === true || v === 1) return true;
+    if (typeof v === 'string' && /^true$/i.test(v.trim())) return true;
+    return false;
+  }
+
+  // access / apps may be an array, a comma-separated string, or missing (older Core).
+  function normalizeList(v) {
+    if (v == null || v === '') return [];
+    var arr = Array.isArray(v) ? v : String(v).split(/[,;|]/);
+    var out = [];
+    arr.forEach(function (x) {
+      var s = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+      if (s && out.indexOf(s) < 0) out.push(s);
+    });
+    return out;
+  }
+  function listHas(list, want) {
+    want = String(want || '').trim().toLowerCase();
+    if (!want) return false;
+    for (var i = 0; i < list.length; i++) if (String(list[i]).trim().toLowerCase() === want) return true;
+    return false;
+  }
+  /**
+   * May this person use the voucher app?
+   * Yes if apps includes "vouchers", or access includes "Voucher verifier",
+   * or the role is Manager or Superadmin (fallback for the current Core, which
+   * does not yet return apps / access).
+   */
+  function canUseVouchers(person) {
+    if (!person || person.active === false) return false;
+    if (listHas(normalizeList(person.apps), 'vouchers')) return true;
+    if (listHas(normalizeList(person.access), 'Voucher verifier')) return true;
+    if (isManagerRole(person.role)) return true;
+    return false;
+  }
+  /** Epoch ms for qcc_session.expiresAt, which may be ms, seconds, or an ISO string. */
+  function sessionExpiryMs(session) {
+    if (!session || typeof session !== 'object') return 0;
+    var e = session.expiresAt != null ? session.expiresAt : session.exp;
+    if (typeof e === 'number' && isFinite(e)) return e > 0 && e < 1e11 ? e * 1000 : e;
+    var s = String(e == null ? '' : e).trim();
+    if (!s) return 0;
+    if (/^\d+$/.test(s)) {
+      var n = Number(s);
+      return n > 0 && n < 1e11 ? n * 1000 : n;
+    }
+    var t = Date.parse(s);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function isApiUrlUnset(url) {
+    var u = String(url || '').trim();
+    if (!u) return true;
+    return u.indexOf(['__', 'TEST_API_URL', '__'].join('')) >= 0 || u.indexOf(['__', 'VOUCHER_API_URL', '__'].join('')) >= 0 || u.indexOf(['__', 'REAL_API_URL', '__'].join('')) >= 0 || u.indexOf(['__', 'REAL_CORE_URL', '__'].join('')) >= 0;
+  }
+
+  var api = {
+    APP_VERSION: APP_VERSION,
+    TZ_NAME: TZ_NAME,
+    TZ_OFFSET_MINUTES: TZ_OFFSET_MINUTES,
+    RELEASE_NOTES: RELEASE_NOTES,
+    DEFAULT_OUTLETS: DEFAULT_OUTLETS,
+    CODE_ALPHABET: CODE_ALPHABET,
+    MANAGER_ROLES: MANAGER_ROLES,
+    STATES: STATES,
+    DEFAULT_API_URL: DEFAULT_API_URL,
+    normalizeCode: normalizeCode,
+    codeKey: codeKey,
+    isValidCodeKey: isValidCodeKey,
+    generateCode: generateCode,
+    prefixError: prefixError,
+    splitCsvLine: splitCsvLine,
+    parsePasteLines: parsePasteLines,
+    parseExpiryValue: parseExpiryValue,
+    expiryProblem: expiryProblem,
+    evaluatePaste: evaluatePaste,
+    vouchersToCsv: vouchersToCsv,
+    PASTE_LABELS: PASTE_LABELS,
+    MAX_BULK_LINES: MAX_BULK_LINES,
+    MAX_GENERATE: MAX_GENERATE,
+    WRITE_CHUNK: WRITE_CHUNK,
+    MAX_EXPIRY_DAYS: MAX_EXPIRY_DAYS,
+    cleanText: cleanText,
+    cleanName: cleanName,
+    validName: validName,
+    wallToMs: wallToMs,
+    partsOf: partsOf,
+    parseDateTime: parseDateTime,
+    expiryMs: expiryMs,
+    formatDateTime: formatDateTime,
+    formatStamp: formatStamp,
+    formatInputValue: formatInputValue,
+    parseInputValue: parseInputValue,
+    endOfDayInput: endOfDayInput,
+    voucherState: voucherState,
+    stateTitle: stateTitle,
+    isManagerRole: isManagerRole,
+    isShared: isShared,
+    isApiUrlUnset: isApiUrlUnset,
+    normalizeList: normalizeList,
+    listHas: listHas,
+    canUseVouchers: canUseVouchers,
+    sessionExpiryMs: sessionExpiryMs
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  return api;
+})();
+
+
+/**
+ * QCC Vouchers page logic (runs inside the Apps Script web app, or as the standalone GitHub Pages copy).
+ * Needs VCH from vch-core.js. No popups, no alerts, no confirm dialogs: errors are short red lines on the page,
+ * and every "mark as used" has a second on-page confirm step.
+ * Sheet text is only ever put on the page with textContent, never as HTML.
+ *
+ * Sign-in is shared with the QCC home page on qccbakedoperations.github.io via localStorage key qcc_session.
+ * That key is never renamed for the TEST build, so the hub and this page can share it.
+ * The Apps Script /exec copy runs on a different origin, so it always shows the ID keypad.
+ */
+var VCH_APP = (function () {
+  var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx-aaV8vp5znYboQ6N3vo6mxIfCQzo6B226FLZo1zP7UiBW4z9d5uRapmB8St-rM03Bdg/exec';
+  var LS_URL = 'vch_api_url';
+  var LS_DEVICE_ID = 'vch_device_id';
+  var LS_OUTLET = 'vch_outlet';
+  var SS_TOKEN = 'vch_token';
+  var SS_USER = 'vch_user';
+  var SS_SHARED_NAME = 'vch_shared_name';
+  var QCC_SESSION = 'qcc_session';
+  var QCC_SESSION_ENV = 'real';
+
+  var mode = 'standalone';
+  var state = {
+    apiUrl: '', deviceId: '', outlets: [], configLoaded: false,
+    token: '', user: null, current: null, busy: false, openRow: '', lastList: null, pin: '',
+    step: 'id', loginId: '', loginPin: '', newPin: ''
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function setText(id, t) { var e = $(id); if (e) e.textContent = t || ''; }
+  function show(id, on) { var e = $(id); if (e) e.hidden = !on; }
+
+  /* ---------- storage ---------- */
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v == null || v === '') localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} }
+
+  function loadPersisted() {
+    state.apiUrl = lsGet(LS_URL);
+    state.deviceId = lsGet(LS_DEVICE_ID);
+    if (!state.deviceId) {
+      state.deviceId = 'dev-' + Date.now().toString(16) + '-' + Math.random().toString(16).slice(2, 10);
+      lsSet(LS_DEVICE_ID, state.deviceId);
+    }
+    state.token = ssGet(SS_TOKEN);
+    try { state.user = JSON.parse(ssGet(SS_USER) || 'null'); } catch (e) { state.user = null; }
+    if (!state.token) state.user = null;
+  }
+
+  function readHubSession() {
+    try {
+      var raw = lsGet(QCC_SESSION);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== 'object') return null;
+      // qcc_session v2 holds a Core login token (never a PIN). v1 (pinHash) counts as logged out.
+      if (s.v !== 2 || s.env !== QCC_SESSION_ENV || s.pinHash !== undefined) return null;
+      if (!/^\d{5}$/.test(String(s.id || '')) || !/^\d{5}\.\d+\.[0-9a-f]+\.[0-9a-f]{64}$/.test(String(s.token || '')) || !s.deviceId) return null;
+      var exp = VCH.sessionExpiryMs(s);
+      if (!exp || exp <= Date.now()) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  // Same shape the QCC home page writes (qcc_session v2: Core token + the device it was issued to),
+  // so a login here is accepted by the hub and the other QCC apps. No PIN is ever stored.
+  function writeHubSession(login) {
+    if (!login || !login.coreToken || !login.coreDeviceId) return;
+    var exp = VCH.sessionExpiryMs({ expiresAt: login.coreExpiresAt });
+    if (!exp || exp <= Date.now()) return;
+    var rec = {
+      v: 2,
+      env: QCC_SESSION_ENV,
+      id: String(login.id || ''),
+      name: String(login.name || ''),
+      role: String(login.role || ''),
+      jobTitle: String(login.jobTitle || ''),
+      access: VCH.normalizeList(login.access),
+      apps: VCH.normalizeList(login.apps),
+      sites: VCH.normalizeList(login.sites),
+      shared: VCH.isShared(login.shared),
+      token: String(login.coreToken),
+      deviceId: String(login.coreDeviceId),
+      createdAt: Date.now(),
+      expiresAt: exp
+    };
+    try { localStorage.setItem(QCC_SESSION, JSON.stringify(rec)); } catch (e) {}
+  }
+
+  function clearHubSession() { lsSet(QCC_SESSION, ''); }
+
+  /* ---------- API ---------- */
+  function canGas() {
+    return mode !== 'standalone' && typeof google !== 'undefined' && google.script && google.script.run;
+  }
+  function apiUrl() {
+    var u = String(state.apiUrl || lsGet(LS_URL) || DEFAULT_API_URL || '').trim();
+    return u.replace(/\/+$/, '');
+  }
+  function isApiReady() { return canGas() || !VCH.isApiUrlUnset(apiUrl()); }
+  function readJson(res) {
+    return res.text().then(function (t) {
+      try { return JSON.parse(t); } catch (e) { throw new Error('Unexpected response from the server'); }
+    });
+  }
+  function api(action, payload) {
+    payload = payload || {};
+    if (canGas()) {
+      return new Promise(function (resolve, reject) {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).apiCall(action, payload);
+      });
+    }
+    var url = apiUrl();
+    if (!url || VCH.isApiUrlUnset(url)) return Promise.reject(new Error('Sheet link not set yet'));
+    if (action === 'config' || action === 'ping') {
+      return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action, { method: 'GET', credentials: 'omit' }).then(readJson);
+    }
+    var body = {};
+    Object.keys(payload).forEach(function (k) { body[k] = payload[k]; });
+    body.action = action;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      credentials: 'omit'
+    }).then(readJson);
+  }
+  function shortErr(err) {
+    var m = String(err && err.message ? err.message : err || 'Something went wrong');
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'No internet. Try again.';
+    return m.length > 120 ? 'Something went wrong. Try again.' : m;
+  }
+  function withDevice(extra) {
+    var p = { deviceId: state.deviceId };
+    Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
+    return p;
+  }
+  function withToken(extra) {
+    var p = { token: state.token, deviceId: state.deviceId };
+    Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
+    return p;
+  }
+
+  /* ---------- screens ---------- */
+  var SCREENS = ['screen-setup', 'screen-login', 'screen-check', 'screen-manager'];
+  function showScreen(id) {
+    SCREENS.forEach(function (s) { var n = $(s); if (n) n.classList.toggle('on', s === id); });
+    var main = $('main'); if (main) main.scrollTop = 0;
+    var logged = !!(state.token && state.user);
+    var who = $('who');
+    who.hidden = !logged;
+    if (logged && state.user.shared) {
+      who.textContent = 'Logged in with shared ID: ' + (state.user.name || '');
+      who.classList.add('shared');
+    } else {
+      who.textContent = logged ? (state.user.name || '') : '';
+      who.classList.remove('shared');
+    }
+    var modeBtn = $('btn-mode');
+    var canManage = logged && state.user.canManage;
+    modeBtn.hidden = !canManage || id === 'screen-setup' || id === 'screen-login';
+    modeBtn.textContent = id === 'screen-manager' ? 'Check' : 'List';
+    $('btn-logout').hidden = !logged || id === 'screen-setup';
+  }
+  function currentScreen() {
+    for (var i = 0; i < SCREENS.length; i++) if ($(SCREENS[i]) && $(SCREENS[i]).classList.contains('on')) return SCREENS[i];
+    return 'screen-login';
+  }
+
+  function busy(btnId, on, label) {
+    var b = $(btnId);
+    if (!b) return;
+    if (on) { if (!b.disabled) b.dataset.label = b.textContent; b.textContent = label || 'Please wait…'; b.disabled = true; }
+    else { if (b.dataset.label) b.textContent = b.dataset.label; b.disabled = false; }
+  }
+
+  /* ---------- config / outlets ---------- */
+  function fillOutletSelect(sel, selected) {
+    sel.innerHTML = '';
+    var first = el('option', '', 'Choose the outlet');
+    first.value = '';
+    sel.appendChild(first);
+    state.outlets.forEach(function (n) {
+      var o = el('option', '', n);
+      o.value = n;
+      sel.appendChild(o);
+    });
+    if (selected && state.outlets.indexOf(selected) >= 0) sel.value = selected;
+  }
+
+  function loadConfig() {
+    return api('config').then(function (cfg) {
+      if (!cfg || !cfg.ok) throw new Error((cfg && cfg.error) || 'Could not load the outlets');
+      state.outlets = cfg.outlets || [];
+      state.configLoaded = true;
+      if ($('sel-outlet')) fillOutletSelect($('sel-outlet'), lsGet(LS_OUTLET));
+      setText('foot-note', cfg.testBackend ? 'TEST version ' + cfg.version + '. Vouchers here are not real.' : '');
+      return cfg;
+    }).catch(function (err) {
+      state.configLoaded = false;
+      setText('e-check', shortErr(err));
+      setText('e-login', shortErr(err));
+    });
+  }
+
+  /* ---------- ID + PIN keypad ---------- */
+  // Steps: 'id' (5-digit QCC ID) -> 'pin' (6-digit PIN) -> signed in.
+  // PIN still 000000: 'new' (pick a PIN) -> 'new2' (type it again) -> changePin -> signed in.
+  var LOGIN_PROMPTS = {
+    id: 'Type your 5-digit QCC ID.',
+    pin: 'Type your 6-digit PIN.',
+    'new': 'Your PIN is 000000. Pick your own 6-digit PIN.',
+    new2: 'Type the new PIN again.'
+  };
+  function padMax() { return state.step === 'id' ? 5 : 6; }
+  function renderPin() {
+    var n = state.pin.length;
+    var max = padMax();
+    var dots = '';
+    for (var i = 0; i < max; i++) dots += i < n ? '●' : '○';
+    setText('pin-display', dots);
+    setText('login-hint', LOGIN_PROMPTS[state.step] || LOGIN_PROMPTS.id);
+    setText('login-who', state.step === 'id' ? '' : 'ID ' + state.loginId);
+    show('btn-login-back', state.step !== 'id');
+    var inp = $('in-id');
+    if (inp) {
+      inp.value = state.pin;
+      inp.setAttribute('maxlength', String(max));
+      inp.setAttribute('aria-label', state.step === 'id' ? 'QCC ID' : (state.step === 'pin' ? 'PIN' : 'New PIN'));
+    }
+  }
+  function setPin(v) {
+    state.pin = String(v || '').replace(/\D/g, '').slice(0, padMax());
+    renderPin();
+  }
+  function setStep(step) {
+    state.step = step;
+    state.pin = '';
+    if (step === 'id') { state.loginId = ''; state.loginPin = ''; state.newPin = ''; }
+    renderPin();
+  }
+  function onPad(k) {
+    if (state.busy) return;
+    if (k === 'back') setPin(state.pin.slice(0, -1));
+    else if (k === 'clear') setPin('');
+    else if (k === 'go') doLogin();
+    else if (/^\d$/.test(k) && state.pin.length < padMax()) {
+      setPin(state.pin + k);
+      if (state.pin.length === padMax()) doLogin();
+    }
+  }
+  // Keyboard on the sign-in pad: digits (top row and number pad), Backspace, Escape, Enter.
+  function onLoginKey(e) {
+    if (currentScreen() !== 'screen-login' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    var tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return; // #in-id handles its own typing
+    var k = e.key;
+    var m = /^Numpad(\d)$/.exec(String(e.code || ''));
+    if (m && !/^\d$/.test(k)) k = m[1];
+    if (/^\d$/.test(k)) { e.preventDefault(); onPad(k); }
+    else if (k === 'Backspace') { e.preventDefault(); onPad('back'); }
+    else if (k === 'Escape') { e.preventDefault(); onPad('clear'); }
+    else if (k === 'Enter' || k === 'NumpadEnter') { e.preventDefault(); if (state.pin.length === padMax()) onPad('go'); }
+  }
+
+  /* ---------- login / logout ---------- */
+  function acceptLogin(res) {
+    state.token = res.token;
+    state.user = {
+      id: res.id,
+      name: res.name,
+      role: res.role,
+      canManage: !!res.canManage,
+      shared: VCH.isShared(res.shared),
+      apps: res.apps || [],
+      access: res.access || [],
+      expiresAt: res.expiresAt
+    };
+    ssSet(SS_TOKEN, res.token);
+    ssSet(SS_USER, JSON.stringify(state.user));
+    writeHubSession(res);
+    setStep('id');
+    setText('e-login', '');
+    showScreen('screen-check');
+    if (!state.configLoaded) loadConfig();
+  }
+
+  function clearLogin() {
+    var t = state.token;
+    state.token = '';
+    state.user = null;
+    state.openRow = '';
+    state.lastList = null;
+    ssSet(SS_TOKEN, '');
+    ssSet(SS_USER, '');
+    ssSet(SS_SHARED_NAME, '');
+    clearHubSession();
+    if ($('m-list')) $('m-list').innerHTML = '';
+    setText('m-counts', '');
+    if (t) api('logout', { token: t }).catch(function () {});
+  }
+
+  function doLogin() {
+    if (state.busy) return;
+    setText('e-login', '');
+    var v = String(state.pin || ($('in-id') && $('in-id').value) || '').replace(/\D/g, '');
+    if (state.step === 'id') {
+      if (!/^\d{5}$/.test(v)) { setText('e-login', 'Type your 5-digit ID.'); return; }
+      state.loginId = v;
+      setStep('pin');
+      return;
+    }
+    if (!/^\d{6}$/.test(v)) { setText('e-login', state.step === 'pin' ? 'Type your 6-digit PIN.' : 'PIN must be 6 digits.'); return; }
+    if (state.step === 'new') {
+      if (v === '000000') { setText('e-login', 'Pick a PIN other than 000000.'); setPin(''); return; }
+      state.newPin = v;
+      setStep('new2');
+      return;
+    }
+    if (state.step === 'new2') {
+      if (v !== state.newPin) { state.newPin = ''; setStep('new'); setText('e-login', 'PINs do not match. Try again.'); return; }
+      sendLogin('changePin', { id: state.loginId, pin: state.loginPin, newPin: state.newPin, newPin2: v });
+      return;
+    }
+    state.loginPin = v;
+    sendLogin('login', { id: state.loginId, pin: v });
+  }
+
+  function sendLogin(action, body) {
+    state.busy = true;
+    api(action, withDevice(body))
+      .then(function (res) {
+        if (res && res.ok) { acceptLogin(res); return; }
+        var reason = res && res.reason;
+        if (reason === 'mustchange') { setStep('new'); return; }
+        if (reason === 'newpin') { state.newPin = ''; setStep('new'); setText('e-login', res.error || 'Pick another PIN.'); return; }
+        // Logged in to Core but no voucher access: still share the QCC login with the other apps.
+        if (reason === 'noaccess') writeHubSession(res);
+        setStep('id'); // a wrong ID and a wrong PIN look the same, so start again from the ID
+        setText('e-login', (res && res.error) || 'Could not sign in.');
+      })
+      .catch(function (err) { setStep('id'); setText('e-login', shortErr(err)); })
+      .then(function () { state.busy = false; });
+  }
+
+  function doLogout() {
+    clearLogin();
+    setStep('id');
+    setText('e-login', '');
+    showScreen('screen-login');
+  }
+
+  function sessionEnded(res) {
+    if (res && res.reason === 'session') {
+      clearLogin();
+      showScreen('screen-login');
+      setText('e-login', res.error || 'Your session timed out. Enter your ID again.');
+      return true;
+    }
+    return false;
+  }
+
+  // Restore a tab session, or (standalone only) try the shared qcc_session silently.
+  function tryRestore() {
+    if (state.token) {
+      return api('session', withToken()).then(function (res) {
+        if (res && res.ok) {
+          state.user = {
+            id: res.id, name: res.name, role: res.role, canManage: !!res.canManage,
+            shared: VCH.isShared(res.shared), apps: res.apps || [], access: res.access || [], expiresAt: res.expiresAt
+          };
+          ssSet(SS_USER, JSON.stringify(state.user));
+          showScreen('screen-check');
+          return true;
+        }
+        state.token = '';
+        state.user = null;
+        ssSet(SS_TOKEN, '');
+        ssSet(SS_USER, '');
+        return silentFromHub();
+      }).catch(function () { return silentFromHub(); });
+    }
+    return silentFromHub();
+  }
+
+  function silentFromHub() {
+    // The Apps Script /exec page is a different origin, so it cannot see the hub's localStorage.
+    if (canGas() || mode !== 'standalone') return Promise.resolve(false);
+    var hub = readHubSession();
+    if (!hub) return Promise.resolve(false);
+    return api('login', withDevice({ coreToken: String(hub.token), coreDeviceId: String(hub.deviceId) }))
+      .then(function (res) {
+        if (!res || !res.ok) {
+          // Keep the shared login if Core is only unreachable or this person just has no voucher access;
+          // clear it when Core says the login has ended.
+          if (res && (res.reason === 'expired' || res.reason === 'inactive')) clearHubSession();
+          return false;
+        }
+        acceptLogin(res);
+        return true;
+      })
+      .catch(function () { return false; });
+  }
+
+  function isSharedUser() { return !!(state.user && state.user.shared); }
+  function rememberedSharedName() {
+    try {
+      var raw = ssGet(SS_SHARED_NAME);
+      if (!raw) return '';
+      var o = JSON.parse(raw);
+      if (!o || o.id !== (state.user && state.user.id)) return '';
+      return String(o.name || '');
+    } catch (e) { return ''; }
+  }
+  function rememberSharedName(name) {
+    if (!state.user || !state.user.shared) return;
+    ssSet(SS_SHARED_NAME, JSON.stringify({ id: state.user.id, name: name || '' }));
+  }
+  function typedStaffName() { return VCH.cleanName($('in-staff-name') && $('in-staff-name').value); }
+  function prepareMarkName() {
+    var shared = isSharedUser();
+    show('shared-name-wrap', shared);
+    show('mark-as', !shared);
+    if ($('in-staff-name')) {
+      $('in-staff-name').classList.remove('err');
+      if (shared) $('in-staff-name').value = rememberedSharedName();
+    }
+    if (!shared) setText('mark-as', 'Marking as ' + (state.user && state.user.name ? state.user.name : '') + '.');
+  }
+
+  /* ---------- staff: check and mark ---------- */
+  function clearResult() {
+    state.current = null;
+    show('result', false);
+    show('mark-form', false);
+    show('mark-confirm', false);
+    show('btn-another', false);
+    show('btn-mark', true);
+    setText('ok-mark', '');
+    setText('e-mark', '');
+    if ($('res-banner')) $('res-banner').className = 'banner';
+  }
+
+  function renderResult(res) {
+    clearResult();
+    var status = res.status || 'problem';
+    state.current = res;
+    show('result', true);
+    $('res-banner').className = 'banner ' + status;
+    setText('res-banner', VCH.stateTitle(status));
+    setText('res-code', res.code || '');
+    setText('res-desc', res.description || '');
+    setText('res-msg', res.message || '');
+    if (status === 'valid') {
+      fillOutletSelect($('sel-outlet'), $('sel-outlet').value || lsGet(LS_OUTLET));
+      prepareMarkName();
+      show('mark-form', true);
+    }
+    if (res.paused) setText('e-check', res.message);
+  }
+
+  function doCheck() {
+    if (state.busy) return;
+    setText('e-check', '');
+    var code = $('in-code').value;
+    if (!String(code).trim()) { setText('e-check', 'Type the voucher code.'); return; }
+    clearResult();
+    state.busy = true;
+    busy('btn-check', true, 'Checking…');
+    var ready = state.configLoaded ? Promise.resolve() : loadConfig();
+    ready.then(function () { return api('lookup', withToken({ code: code })); })
+      .then(function (res) {
+        if (sessionEnded(res)) return;
+        if (!res || !res.ok) { setText('e-check', (res && res.error) || 'Could not check the voucher.'); return; }
+        renderResult(res);
+      })
+      .catch(function (err) { setText('e-check', shortErr(err)); })
+      .then(function () { state.busy = false; busy('btn-check', false); });
+  }
+
+  function askConfirm() {
+    setText('e-mark', '');
+    var outlet = $('sel-outlet').value;
+    $('sel-outlet').classList.toggle('err', !outlet);
+    if (!outlet) { setText('e-mark', 'Choose the outlet.'); return; }
+    var name = state.user && state.user.name ? state.user.name : '';
+    if (isSharedUser()) {
+      name = typedStaffName();
+      if ($('in-staff-name')) $('in-staff-name').classList.toggle('err', !VCH.validName(name));
+      if (!VCH.validName(name)) { setText('e-mark', 'Type your name.'); return; }
+      rememberSharedName(name);
+    }
+    setText('confirm-text', 'Mark ' + state.current.code + ' as used at ' + outlet + ' by ' + name + '? Staff cannot undo this.');
+    show('mark-confirm', true);
+    show('btn-mark', false);
+    $('sel-outlet').disabled = true;
+  }
+
+  function cancelConfirm() {
+    show('mark-confirm', false);
+    show('btn-mark', true);
+    $('sel-outlet').disabled = false;
+  }
+
+  function doMark() {
+    if (state.busy || !state.current) return;
+    var outlet = $('sel-outlet').value;
+    state.busy = true;
+    busy('btn-confirm', true, 'Marking…');
+    var payload = { code: state.current.code, outlet: outlet };
+    if (isSharedUser()) payload.staffName = typedStaffName();
+    api('markUsed', withToken(payload))
+      .then(function (res) {
+        $('sel-outlet').disabled = false;
+        if (sessionEnded(res)) return;
+        if (!res || !res.ok) {
+          cancelConfirm();
+          setText('e-mark', (res && res.error) || 'Could not mark the voucher.');
+          return;
+        }
+        if (res.marked) {
+          lsSet(LS_OUTLET, outlet);
+          clearResult();
+          show('result', true);
+          $('res-banner').className = 'banner marked';
+          setText('res-banner', 'MARKED AS USED');
+          setText('res-code', res.code || '');
+          setText('res-desc', res.description || '');
+          setText('res-msg', res.message || '');
+          show('btn-another', true);
+          setText('ok-mark', 'Saved. This voucher cannot be used again.');
+          return;
+        }
+        renderResult(res);
+        setText('e-mark', res.status === 'used' ? 'Someone just marked this voucher as used.' : '');
+        show('btn-another', true);
+      })
+      .catch(function (err) { cancelConfirm(); setText('e-mark', shortErr(err)); })
+      .then(function () { state.busy = false; busy('btn-confirm', false); });
+  }
+
+  function another() {
+    clearResult();
+    $('in-code').value = '';
+    setText('e-check', '');
+    $('in-code').focus();
+  }
+
+  /* ---------- manager list (same login, no second unlock) ---------- */
+  function goManager() {
+    if (!state.user || !state.user.canManage) return;
+    showScreen('screen-manager');
+    switchTab('list');
+    loadList();
+  }
+
+  function defaultExpiryInput() { return VCH.endOfDayInput(Date.now() + 30 * 86400000); }
+  function switchTab(which) {
+    ['list', 'add', 'bulk'].forEach(function (t) {
+      if ($('tab-' + t)) $('tab-' + t).classList.toggle('on', which === t);
+      show('pane-' + t, which === t);
+    });
+    if (which === 'add' && !$('add-exp').value) $('add-exp').value = defaultExpiryInput();
+    if (which === 'bulk') {
+      if (!$('bulk-exp').value) $('bulk-exp').value = defaultExpiryInput();
+      if (!$('gen-exp').value) $('gen-exp').value = defaultExpiryInput();
+    }
+  }
+
+  var searchTimer = null;
+  function loadList() {
+    if (!state.token || !state.user || !state.user.canManage) return Promise.resolve();
+    setText('e-list', '');
+    busy('btn-refresh', true, 'Loading…');
+    var mine = state.listSeq = (state.listSeq || 0) + 1;
+    return api('managerList', withToken({ search: $('in-search').value, status: $('sel-filter').value }))
+      .then(function (res) {
+        if (mine !== state.listSeq) return;
+        if (sessionEnded(res)) return;
+        if (!res || !res.ok) { setText('e-list', (res && res.error) || 'Could not load the list.'); return; }
+        renderList(res);
+      })
+      .catch(function (err) { if (mine === state.listSeq) setText('e-list', shortErr(err)); })
+      .then(function () { if (mine === state.listSeq) busy('btn-refresh', false); });
+  }
+
+  function renderList(res) {
+    state.lastList = res;
+    var c = res.counts || {};
+    setText('m-counts', (c.all || 0) + ' vouchers: ' + (c.valid || 0) + ' not used, ' + (c.used || 0) + ' used, ' + (c.expired || 0) + ' expired' +
+      (c.cancelled ? ', ' + c.cancelled + ' cancelled' : '') + '. Showing ' + res.vouchers.length + (res.truncated ? ' of ' + res.total + ' (search to narrow)' : '') + '.');
+    var box = $('m-list');
+    box.innerHTML = '';
+    res.vouchers.forEach(function (v) { box.appendChild(voucherRow(v)); });
+    if (!res.vouchers.length) box.appendChild(el('p', 'hint', 'No vouchers match.'));
+  }
+
+  function chipText(s) {
+    return { valid: 'NOT USED', used: 'USED', expired: 'EXPIRED', cancelled: 'CANCELLED', badexpiry: 'CHECK' }[s] || s;
+  }
+
+  function voucherRow(v) {
+    var row = el('div', 'vrow');
+    row.dataset.code = v.code;
+    var head = el('button', 'vhead');
+    head.type = 'button';
+    head.setAttribute('data-act', 'toggle');
+    var top = el('div', 'vtop');
+    top.appendChild(el('span', 'vcode', v.code));
+    top.appendChild(el('span', 'chip ' + v.status, chipText(v.status)));
+    head.appendChild(top);
+    head.appendChild(el('div', 'vsub', (v.description || 'No description') + ' · Expires ' + (v.expiresText || '?')));
+    row.appendChild(head);
+    if (state.openRow === v.code) row.appendChild(voucherBody(v));
+    return row;
+  }
+
+  function dl(items) {
+    var d = el('dl');
+    items.forEach(function (it) {
+      if (!it[1]) return;
+      d.appendChild(el('dt', '', it[0]));
+      d.appendChild(el('dd', '', it[1]));
+    });
+    return d;
+  }
+
+  function voucherBody(v) {
+    var body = el('div', 'vbody');
+    var items = [['Description', v.description], ['Expires', v.expiresText]];
+    if (v.status === 'used') {
+      items.push(['Used at', v.usedOutlet], ['Used date time', v.usedAtText], ['Used by', v.usedBy], ['Used by ID', v.usedById]);
+      if (v.sharedIdUsed) items.push(['Shared ID used', v.sharedIdUsed]);
+      if (v.markedByManager) items.push(['Marked by manager', 'Yes' + (v.managerName ? ' (' + v.managerName + (v.managerId ? ', ' + v.managerId : '') + ')' : '')]);
+    }
+    items.push(['Created', (v.createdAtText || '') + (v.createdBy ? ' by ' + v.createdBy : '')], ['Note', v.note]);
+    body.appendChild(dl(items));
+    if (v.status === 'valid') {
+      var panel = el('div', 'mpanel');
+      panel.appendChild(el('label', '', 'Outlet where it was used'));
+      var sel = el('select', 'm-outlet');
+      fillOutletSelect(sel, lsGet(LS_OUTLET));
+      panel.appendChild(sel);
+      panel.appendChild(el('label', '', 'Date and time used (Malaysia time)'));
+      var when = el('input', 'm-when');
+      when.type = 'datetime-local';
+      when.value = VCH.formatInputValue(Date.now());
+      panel.appendChild(when);
+      var err = el('div', 'etext m-err');
+      err.setAttribute('role', 'alert');
+      panel.appendChild(err);
+      var btn = el('button', 'btn pay', 'Mark as used');
+      btn.type = 'button';
+      btn.setAttribute('data-act', 'mark');
+      panel.appendChild(btn);
+      var cf = el('div', 'confirm');
+      cf.hidden = true;
+      cf.appendChild(el('div', 'confirm-text'));
+      var r2 = el('div', 'row2');
+      var yes = el('button', 'btn pay', 'Yes, mark as used');
+      yes.type = 'button'; yes.setAttribute('data-act', 'mark-yes');
+      var no = el('button', 'btn ghost', 'Cancel');
+      no.type = 'button'; no.setAttribute('data-act', 'mark-no');
+      r2.appendChild(yes); r2.appendChild(no);
+      cf.appendChild(r2);
+      panel.appendChild(cf);
+      body.appendChild(panel);
+    }
+    return body;
+  }
+
+  function onListClick(ev) {
+    var t = ev.target;
+    while (t && t !== $('m-list') && !(t.getAttribute && t.getAttribute('data-act'))) t = t.parentNode;
+    if (!t || t === $('m-list')) return;
+    var act = t.getAttribute('data-act');
+    var row = t;
+    while (row && !(row.classList && row.classList.contains('vrow'))) row = row.parentNode;
+    if (!row) return;
+    var code = row.dataset.code;
+    if (act === 'toggle') {
+      var open = row.querySelector('.vbody');
+      state.openRow = open ? '' : code;
+      if (state.lastList) renderList(state.lastList);
+      return;
+    }
+    var panel = row.querySelector('.mpanel');
+    var err = panel.querySelector('.m-err');
+    var cf = panel.querySelector('.confirm');
+    if (act === 'mark') {
+      err.textContent = '';
+      var outlet = panel.querySelector('.m-outlet').value;
+      var whenVal = panel.querySelector('.m-when').value;
+      var whenMs = VCH.parseInputValue(whenVal);
+      if (!outlet) { err.textContent = 'Choose the outlet.'; return; }
+      if (whenMs == null) { err.textContent = 'Choose the date and time it was used.'; return; }
+      if (whenMs > Date.now() + 5 * 60000) { err.textContent = 'The time used cannot be in the future.'; return; }
+      cf.querySelector('.confirm-text').textContent = 'Mark ' + code + ' as used at ' + outlet + ' on ' + VCH.formatDateTime(whenMs) +
+        '? It will be recorded as marked by manager ' + (state.user ? state.user.name : '') + '.';
+      cf.hidden = false;
+      t.hidden = true;
+    } else if (act === 'mark-no') {
+      cf.hidden = true;
+      panel.querySelector('[data-act="mark"]').hidden = false;
+    } else if (act === 'mark-yes') {
+      if (state.busy) return;
+      state.busy = true;
+      t.disabled = true;
+      api('managerMarkUsed', withToken({
+        code: code,
+        outlet: panel.querySelector('.m-outlet').value,
+        usedAt: panel.querySelector('.m-when').value
+      })).then(function (res) {
+        if (sessionEnded(res)) return;
+        if (!res || !res.ok) {
+          err.textContent = (res && res.error) || 'Could not mark the voucher.';
+          cf.hidden = true;
+          panel.querySelector('[data-act="mark"]').hidden = false;
+          t.disabled = false;
+          return;
+        }
+        lsSet(LS_OUTLET, panel.querySelector('.m-outlet').value);
+        state.openRow = code;
+        return loadList().then(function () {
+          var again = document.querySelector('.vrow[data-code="' + code.replace(/"/g, '') + '"] .vbody');
+          if (again) again.appendChild(el('div', 'oktext m-ok', res.message || 'Marked as used.'));
+        });
+      }).catch(function (e) {
+        err.textContent = shortErr(e);
+        cf.hidden = true;
+        panel.querySelector('[data-act="mark"]').hidden = false;
+        t.disabled = false;
+      }).then(function () { state.busy = false; });
+    }
+  }
+
+  function doAdd() {
+    if (state.busy) return;
+    setText('e-add', '');
+    show('add-result', false);
+    var expMs = VCH.parseInputValue($('add-exp').value);
+    $('add-exp').classList.toggle('err', expMs == null);
+    if (expMs == null) { setText('e-add', 'Choose the expiry date and time.'); return; }
+    if (expMs <= Date.now()) { setText('e-add', 'The expiry must be in the future.'); $('add-exp').classList.add('err'); return; }
+    state.busy = true;
+    busy('btn-add', true, 'Adding…');
+    api('managerAdd', withToken({
+      code: $('add-code').value,
+      description: $('add-desc').value,
+      expires: $('add-exp').value,
+      note: $('add-note').value
+    })).then(function (res) {
+      if (sessionEnded(res)) return;
+      if (!res || !res.ok) { setText('e-add', (res && res.error) || 'Could not add the voucher.'); return; }
+      setText('add-ok', 'Added. Expires ' + res.expiresText + '.');
+      setText('add-newcode', res.code);
+      show('add-result', true);
+      $('add-code').value = '';
+      $('add-desc').value = '';
+      $('add-note').value = '';
+    }).catch(function (err) { setText('e-add', shortErr(err)); })
+      .then(function () { state.busy = false; busy('btn-add', false); });
+  }
+
+  /* ---------- bulk paste and generate ---------- */
+  var bulkState = { previewKey: '', canAdd: 0 };
+  function bulkKey() {
+    return [$('bulk-text').value, $('bulk-desc').value, $('bulk-exp').value, $('bulk-note').value].join('\x1e');
+  }
+  function renderPreview(res) {
+    var box = $('bulk-preview');
+    box.innerHTML = '';
+    (res.lines || []).forEach(function (line) {
+      var row = el('div', 'prow ' + (line.status || ''));
+      var code = el('div', 'pcode', line.code || '(no code)');
+      var stat = el('div', 'pstat', line.label || line.status || '');
+      var meta = el('div', 'pmeta', '');
+      var bits = [];
+      if (line.description) bits.push(line.description);
+      if (line.expiresText) bits.push(line.expiresText);
+      if (line.error && line.status !== 'ok') bits.push(line.error);
+      meta.textContent = bits.join(' · ');
+      row.appendChild(code);
+      row.appendChild(stat);
+      row.appendChild(meta);
+      box.appendChild(row);
+    });
+    show('bulk-preview', !!(res.lines && res.lines.length));
+    setText('bulk-preview-sum', res.message || '');
+    show('bulk-preview-sum', true);
+    bulkState.canAdd = res.canAdd || 0;
+    bulkState.previewKey = bulkKey();
+    if (bulkState.canAdd) {
+      $('btn-bulk-save').textContent = 'Add ' + bulkState.canAdd + ' valid voucher' + (bulkState.canAdd === 1 ? '' : 's');
+      show('btn-bulk-save', true);
+    } else {
+      show('btn-bulk-save', false);
+    }
+  }
+  function doBulkPreview() {
+    if (state.busy) return;
+    setText('e-bulk', '');
+    setText('bulk-ok', '');
+    if (!String($('bulk-text').value || '').trim()) { setText('e-bulk', 'Paste the voucher codes first.'); return; }
+    state.busy = true;
+    busy('btn-bulk-preview', true, 'Checking…');
+    api('managerBulkPreview', withToken({
+      text: $('bulk-text').value,
+      defaultDescription: $('bulk-desc').value,
+      defaultExpires: $('bulk-exp').value
+    })).then(function (res) {
+      if (sessionEnded(res)) return;
+      if (!res || !res.ok) { setText('e-bulk', (res && res.error) || 'Could not preview.'); show('bulk-preview', false); show('btn-bulk-save', false); return; }
+      renderPreview(res);
+    }).catch(function (err) { setText('e-bulk', shortErr(err)); })
+      .then(function () { state.busy = false; busy('btn-bulk-preview', false); });
+  }
+  function doBulkSave() {
+    if (state.busy) return;
+    setText('e-bulk', '');
+    setText('bulk-ok', '');
+    if (bulkKey() !== bulkState.previewKey || !bulkState.canAdd) {
+      setText('e-bulk', 'Preview the list first.');
+      show('btn-bulk-save', false);
+      return;
+    }
+    state.busy = true;
+    busy('btn-bulk-save', true, 'Adding…');
+    api('managerBulkAdd', withToken({
+      text: $('bulk-text').value,
+      defaultDescription: $('bulk-desc').value,
+      defaultExpires: $('bulk-exp').value,
+      note: $('bulk-note').value
+    })).then(function (res) {
+      if (sessionEnded(res)) return;
+      if (!res || !res.ok) { setText('e-bulk', (res && res.error) || 'Could not add the vouchers.'); if (res && res.lines) renderPreview(res); return; }
+      setText('bulk-ok', res.message + '.');
+      show('btn-bulk-save', false);
+      bulkState.canAdd = 0;
+      bulkState.previewKey = '';
+      if (res.lines) renderPreview(res);
+    }).catch(function (err) { setText('e-bulk', shortErr(err)); })
+      .then(function () { state.busy = false; busy('btn-bulk-save', false); });
+  }
+
+  var lastGenerated = [];
+  function askGenerate() {
+    if (state.busy) return;
+    setText('e-gen', '');
+    setText('gen-copy-ok', '');
+    show('gen-result', false);
+    var n = parseInt($('gen-count').value, 10);
+    if (!(n >= 1 && n <= 500)) { setText('e-gen', 'Choose how many codes to make (1 to 500).'); return; }
+    var prefErr = VCH.prefixError($('gen-prefix').value);
+    if (prefErr) { setText('e-gen', prefErr); return; }
+    var expMs = VCH.parseInputValue($('gen-exp').value);
+    if (expMs == null) { setText('e-gen', 'Choose the expiry date and time.'); $('gen-exp').classList.add('err'); return; }
+    $('gen-exp').classList.remove('err');
+    if (VCH.expiryProblem(expMs, Date.now())) { setText('e-gen', VCH.expiryProblem(expMs, Date.now())); $('gen-exp').classList.add('err'); return; }
+    setText('gen-confirm-text', 'This will create and save ' + n + ' voucher' + (n === 1 ? '' : 's') + ' now.');
+    show('gen-confirm', true);
+  }
+  function cancelGenerate() { show('gen-confirm', false); }
+  function doGenerate() {
+    if (state.busy) return;
+    setText('e-gen', '');
+    show('gen-confirm', false);
+    state.busy = true;
+    busy('btn-gen', true, 'Generating…');
+    busy('btn-gen-yes', true, 'Creating…');
+    api('managerGenerate', withToken({
+      count: parseInt($('gen-count').value, 10),
+      prefix: $('gen-prefix').value,
+      description: $('gen-desc').value,
+      expires: $('gen-exp').value,
+      note: $('gen-note').value
+    })).then(function (res) {
+      if (sessionEnded(res)) return;
+      if (!res || !res.ok) { setText('e-gen', (res && res.error) || 'Could not generate the codes.'); return; }
+      lastGenerated = res.vouchers || [];
+      setText('gen-ok', res.message + '.');
+      var box = $('gen-list');
+      box.innerHTML = '';
+      lastGenerated.forEach(function (v) { box.appendChild(el('div', '', v.code)); });
+      show('gen-result', true);
+    }).catch(function (err) { setText('e-gen', shortErr(err)); })
+      .then(function () { state.busy = false; busy('btn-gen', false); busy('btn-gen-yes', false); });
+  }
+  function generatedText() {
+    return lastGenerated.map(function (v) { return v.code; }).join('\n');
+  }
+  function copyText(text, okId, okMsg) {
+    function done() { setText(okId, okMsg || 'Copied.'); }
+    function fail() { setText(okId, 'Could not copy. Select the list and copy it yourself.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(done).catch(function () {
+        return fallbackCopy(text) ? done() : fail();
+      });
+    }
+    if (fallbackCopy(text)) done(); else fail();
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function downloadGeneratedCsv() {
+    if (!lastGenerated.length) return;
+    var csv = VCH.vouchersToCsv(lastGenerated);
+    var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'vouchers.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 1000);
+    setText('gen-copy-ok', 'CSV downloaded.');
+  }
+
+  /* ---------- setup screen (standalone only) ---------- */
+  function saveUrl() {
+    var u = $('in-url').value.trim().replace(/\/+$/, '');
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/i.test(u)) { setText('e-setup', 'That does not look like the sheet link (it ends in /exec).'); return; }
+    state.apiUrl = u;
+    lsSet(LS_URL, u);
+    setText('e-setup', '');
+    showScreen('screen-login');
+    loadConfig();
+    tryRestore().then(function (ok) { if (!ok) showScreen('screen-login'); });
+  }
+
+  /* ---------- boot ---------- */
+  function enter(id, fn) {
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); fn(); } });
+  }
+
+  function boot(opts) {
+    mode = (opts && opts.mode) || 'standalone';
+    loadPersisted();
+    $('btn-check').addEventListener('click', doCheck);
+    enter('in-code', doCheck);
+    $('in-code').addEventListener('input', function () { if (state.current || !$('result').hidden) clearResult(); setText('e-check', ''); });
+    $('btn-mark').addEventListener('click', askConfirm);
+    $('btn-confirm').addEventListener('click', doMark);
+    $('btn-confirm-cancel').addEventListener('click', cancelConfirm);
+    $('btn-another').addEventListener('click', another);
+    $('sel-outlet').addEventListener('change', function () { $('sel-outlet').classList.remove('err'); });
+    if ($('in-staff-name')) $('in-staff-name').addEventListener('input', function () {
+      $('in-staff-name').classList.remove('err');
+      if (isSharedUser()) rememberSharedName(typedStaffName());
+    });
+    $('btn-url').addEventListener('click', saveUrl);
+    enter('in-url', saveUrl);
+    $('btn-mode').addEventListener('click', function () {
+      if (currentScreen() === 'screen-check') goManager();
+      else showScreen('screen-check');
+    });
+    $('btn-logout').addEventListener('click', doLogout);
+    $('pin-pad').addEventListener('click', function (e) {
+      var b = e.target;
+      while (b && b !== $('pin-pad') && !b.getAttribute('data-k')) b = b.parentNode;
+      if (b && b.getAttribute('data-k')) onPad(b.getAttribute('data-k'));
+    });
+    $('in-id').addEventListener('input', function () { setPin($('in-id').value); if (state.pin.length === padMax()) doLogin(); });
+    $('in-id').addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); setPin(''); }
+    });
+    enter('in-id', function () { if (state.pin.length === padMax()) doLogin(); });
+    $('btn-login-back').addEventListener('click', function () { setStep('id'); setText('e-login', ''); });
+    document.addEventListener('keydown', onLoginKey);
+    $('tab-list').addEventListener('click', function () { switchTab('list'); loadList(); });
+    $('tab-add').addEventListener('click', function () { switchTab('add'); });
+    $('tab-bulk').addEventListener('click', function () { switchTab('bulk'); });
+    $('btn-refresh').addEventListener('click', loadList);
+    $('sel-filter').addEventListener('change', loadList);
+    $('in-search').addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadList, 300);
+    });
+    $('m-list').addEventListener('click', onListClick);
+    $('btn-add').addEventListener('click', doAdd);
+    $('btn-bulk-preview').addEventListener('click', doBulkPreview);
+    $('btn-bulk-save').addEventListener('click', doBulkSave);
+    $('bulk-text').addEventListener('input', function () { if (bulkState.previewKey && bulkKey() !== bulkState.previewKey) { show('btn-bulk-save', false); setText('bulk-ok', ''); } });
+    $('bulk-desc').addEventListener('input', function () { if (bulkState.previewKey && bulkKey() !== bulkState.previewKey) show('btn-bulk-save', false); });
+    $('bulk-exp').addEventListener('input', function () { if (bulkState.previewKey && bulkKey() !== bulkState.previewKey) show('btn-bulk-save', false); });
+    $('btn-gen').addEventListener('click', askGenerate);
+    $('btn-gen-yes').addEventListener('click', doGenerate);
+    $('btn-gen-no').addEventListener('click', cancelGenerate);
+    $('btn-gen-copy').addEventListener('click', function () { copyText(generatedText(), 'gen-copy-ok', 'Copied all codes.'); });
+    $('btn-gen-csv').addEventListener('click', downloadGeneratedCsv);
+    renderPin();
+
+    function markReady() {
+      if (document.body) document.body.setAttribute('data-vch-ready', '1');
+    }
+    if (!isApiReady()) {
+      showScreen('screen-setup');
+      markReady();
+      return;
+    }
+    showScreen('screen-login');
+    loadConfig();
+    tryRestore().then(function (ok) {
+      if (!ok && currentScreen() !== 'screen-check') showScreen('screen-login');
+    }).then(markReady, markReady);
+  }
+
+  return { boot: boot, state: state };
+})();
+
+
+VCH_APP.boot({ mode: "standalone" });
+</script>
+</body>
+</html>
