@@ -388,6 +388,14 @@ table.data td.pick-cell select { min-height: 40px; padding: 4px 8px; }
   .menu-list button.menu-row b { min-width: 170px; }
 }
 
+/* Export staff list (Users page) */
+.export-panel { margin: 0 0 12px; padding: 12px 14px; }
+.export-panel h2 { margin: 0 0 6px; font-size: 17px; text-align: left; }
+.export-panel .actions { margin-top: 10px; }
+.export-panel .hint { margin: 4px 0; }
+.export-actions { flex-wrap: wrap; }
+.export-panel .linkish { margin-top: 4px; }
+
 </style>
 </head>
 <body>
@@ -448,6 +456,20 @@ table.data td.pick-cell select { min-height: 40px; padding: 4px 8px; }
         <div class="filter-row" id="users-filters"></div>
         <div class="actions" id="users-list-actions">
           <button type="button" class="btn-primary" data-act="user-new" id="btn-user-new">New user</button>
+          <button type="button" class="btn-secondary" data-act="export-toggle" id="btn-export" aria-expanded="false" aria-controls="export-panel">Export list</button>
+        </div>
+        <div class="card export-panel" id="export-panel" hidden>
+          <h2>Export staff list</h2>
+          <p class="hint" id="export-scope"></p>
+          <p class="hint">Columns: Staff ID, Name, Role, Job title, Works at, Shared ID, Status, Job status, Join date. PINs are never included.</p>
+          <div class="actions row-actions export-actions">
+            <button type="button" class="btn-secondary" data-act="export-csv" id="btn-export-csv">Spreadsheet (CSV)</button>
+            <button type="button" class="btn-secondary" data-act="export-pdf" id="btn-export-pdf">PDF</button>
+          </div>
+          <p class="hint">Spreadsheet opens in Google Sheets or Excel. PDF is an A4 file you can open, print or share.</p>
+          <p class="etext" id="e-export" role="alert"></p>
+          <p class="oktext" id="ok-export" aria-live="polite"></p>
+          <button type="button" class="linkish subtle" data-act="export-close" id="btn-export-close">Close</button>
         </div>
         <div id="users-table" class="table-wrap"></div>
       </div>
@@ -2197,6 +2219,7 @@ var CORE_APP = (function () {
     creatableRoles: [],
     userPlaces: { outlets: [], kitchens: [] },
     usersFilter: { q: '', role: '', status: 'Active' },
+    exportOpen: false,
     userForm: null,
     userSaving: false,
     rolesFilter: { q: '', role: '' },
@@ -2400,6 +2423,7 @@ var CORE_APP = (function () {
     state.outletForm = null;
     state.kitchenForm = null;
     state.usersFilter = { q: '', role: '', status: 'Active' };
+    state.exportOpen = false;
     state.rolesFilter = { q: '', role: '' };
   }
 
@@ -2534,6 +2558,277 @@ var CORE_APP = (function () {
     return active ? escapeHtml(onWord || 'Active') : '<span class="badge">' + escapeHtml(offWord || 'Inactive') + '</span>';
   }
 
+  /* ---------- export the staff list (spreadsheet / PDF) ----------
+   * Built on the phone or PC from the list the page already has (listUsers). No server change.
+   * Only the columns below are ever written: PIN state, hashes and other fields are never exported. */
+  var EXPORT_COLUMNS = [
+    { key: 'id', label: 'Staff ID', w: 46, id: true },
+    { key: 'name', label: 'Name', w: 150 },
+    { key: 'role', label: 'Role', w: 62 },
+    { key: 'jobTitle', label: 'Job title', w: 80 },
+    { key: 'workplaceText', label: 'Works at', w: 250 },
+    { key: 'shared', label: 'Shared ID', w: 48 },
+    { key: 'status', label: 'Status', w: 40 },
+    { key: 'jobStatus', label: 'Job status', w: 52 },
+    { key: 'joinedOn', label: 'Join date', w: 58 }
+  ];
+
+  function exportRows() { return applyUsersFilter(state.users); }
+
+  function exportCell(u, col) {
+    if (col.key === 'shared') return u.shared ? 'Yes' : 'No';
+    if (col.key === 'status') return u.active ? 'Active' : 'Left';
+    var v = u[col.key];
+    return v == null ? '' : String(v);
+  }
+
+  function exportScopeText(rows) {
+    var f = state.usersFilter;
+    var parts = [];
+    var q = String(f.q || '').trim();
+    if (q) parts.push('search "' + q + '"');
+    if (f.role) parts.push('role ' + f.role);
+    if (f.status === 'Active') parts.push('Active only');
+    else if (f.status === 'Left') parts.push('Left only');
+    var n = rows.length + (rows.length === 1 ? ' person' : ' people');
+    if (!parts.length) return 'Exports all ' + n + ' (no filter applied).';
+    return 'Exports the ' + n + ' shown with the current filter: ' + parts.join(', ') + '.';
+  }
+
+  function exportDate(d) {
+    d = d || new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function exportDateText(d) {
+    d = d || new Date();
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ', ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function renderExportPanel() {
+    var panel = $('export-panel');
+    if (!panel) return;
+    show(panel, !!state.exportOpen);
+    var btn = $('btn-export');
+    if (btn) btn.setAttribute('aria-expanded', state.exportOpen ? 'true' : 'false');
+    if (!state.exportOpen) return;
+    setText('export-scope', exportScopeText(exportRows()));
+  }
+
+  function csvField(s, forceText) {
+    s = String(s == null ? '' : s);
+    // Stop a name or title that starts with = + - @ from being run as a spreadsheet formula.
+    if (!forceText && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (forceText || /[",\r\n;]/.test(s) || /^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function buildStaffCsv(rows) {
+    var lines = [EXPORT_COLUMNS.map(function (c) { return csvField(c.label); }).join(',')];
+    rows.forEach(function (u) {
+      lines.push(EXPORT_COLUMNS.map(function (c) {
+        // IDs are quoted so 00000 keeps its leading zeros in Excel and Google Sheets.
+        return csvField(exportCell(u, c), !!c.id);
+      }).join(','));
+    });
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  /* Small PDF writer (PDF 1.4, built-in Helvetica, A4 landscape). No library. */
+  function pdfSafe(s) {
+    s = String(s == null ? '' : s);
+    var map = { '\u2018': "'", '\u2019': "'", '\u201C': '"', '\u201D': '"', '\u2013': '-', '\u2014': '-', '\u2026': '...', '\u00A0': ' ' };
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (map[ch]) { out += map[ch]; continue; }
+      var code = s.charCodeAt(i);
+      if (code === 9) { out += ' '; continue; }
+      if (code < 32) continue;
+      if (code > 255) { out += '?'; continue; }
+      out += ch;
+    }
+    return out;
+  }
+  function pdfStr(s) { return '(' + pdfSafe(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)') + ')'; }
+  // Helvetica widths (per 1000) for ASCII 32..126; others estimated.
+  var HELV_W = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  var HELVB_W = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  function pdfWidth(s, size, bold) {
+    s = pdfSafe(s);
+    var t = bold ? HELVB_W : HELV_W;
+    var w = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      w += (c >= 32 && c <= 126) ? t[c - 32] : 556;
+    }
+    return w * size / 1000;
+  }
+  function pdfWrap(s, width, size, bold) {
+    s = pdfSafe(s).replace(/\s+/g, ' ').trim();
+    if (!s) return [''];
+    var words = s.split(' ');
+    var lines = [], cur = '';
+    function breakLong(word) {
+      var piece = '';
+      for (var k = 0; k < word.length; k++) {
+        if (pdfWidth(piece + word.charAt(k), size, bold) > width && piece) { lines.push(piece); piece = ''; }
+        piece += word.charAt(k);
+      }
+      return piece;
+    }
+    words.forEach(function (word) {
+      var next = cur ? cur + ' ' + word : word;
+      if (pdfWidth(next, size, bold) <= width) { cur = next; return; }
+      if (cur) lines.push(cur);
+      cur = pdfWidth(word, size, bold) > width ? breakLong(word) : word;
+    });
+    lines.push(cur);
+    return lines;
+  }
+
+  function buildStaffPdf(rows, opts) {
+    opts = opts || {};
+    var PW = 841.89, PH = 595.28, M = 30;
+    var size = 8, lineH = 10, padX = 3, padY = 3;
+    var tableW = PW - 2 * M;
+    var sum = 0;
+    EXPORT_COLUMNS.forEach(function (c) { sum += c.w; });
+    var cols = EXPORT_COLUMNS.map(function (c) { return { c: c, w: c.w * tableW / sum }; });
+    var title = 'QCC Staff List' + (opts.test ? ' (TEST)' : '');
+    var sub = 'Exported ' + exportDateText(opts.now) + '. ' + String(opts.scope || '').replace(/^Exports /, '').replace(/^./, function (c) { return c.toUpperCase(); }).replace(/\.$/, '');
+
+    var headLines = [[]];
+    var pages = [];
+    var page = null;
+    function newPage() { page = []; pages.push(page); return PH - M - 46; }
+    var y = newPage();
+    var bottom = M + 22;
+
+    function drawHeaderRow() {
+      var h = lineH + 2 * padY;
+      var x = M;
+      page.push('0.88 0.90 0.96 rg ' + M + ' ' + (y - h).toFixed(2) + ' ' + tableW.toFixed(2) + ' ' + h.toFixed(2) + ' re f');
+      cols.forEach(function (col) {
+        page.push('BT /F2 ' + size + ' Tf 0.1 0.15 0.35 rg ' + (x + padX).toFixed(2) + ' ' + (y - padY - size).toFixed(2) + ' Td ' + pdfStr(col.c.label) + ' Tj ET');
+        x += col.w;
+      });
+      y -= h;
+    }
+    drawHeaderRow();
+    rows.forEach(function (u, idx) {
+      var cellLines = cols.map(function (col) { return pdfWrap(exportCell(u, col.c), col.w - 2 * padX, size, false); });
+      var nLines = 1;
+      cellLines.forEach(function (l) { if (l.length > nLines) nLines = l.length; });
+      var h = nLines * lineH + 2 * padY;
+      if (y - h < bottom) { y = newPage(); drawHeaderRow(); }
+      if (idx % 2 === 1) page.push('0.96 0.97 0.98 rg ' + M + ' ' + (y - h).toFixed(2) + ' ' + tableW.toFixed(2) + ' ' + h.toFixed(2) + ' re f');
+      var x = M;
+      cols.forEach(function (col, ci) {
+        cellLines[ci].forEach(function (ln, li) {
+          page.push('BT /F1 ' + size + ' Tf 0 0 0 rg ' + (x + padX).toFixed(2) + ' ' + (y - padY - size - li * lineH).toFixed(2) + ' Td ' + pdfStr(ln) + ' Tj ET');
+        });
+        x += col.w;
+      });
+      // row lines
+      page.push('0.75 0.78 0.82 RG 0.4 w ' + M + ' ' + (y - h).toFixed(2) + ' m ' + (M + tableW).toFixed(2) + ' ' + (y - h).toFixed(2) + ' l S');
+      y -= h;
+    });
+    if (!rows.length) {
+      page.push('BT /F1 9 Tf 0 0 0 rg ' + (M + padX) + ' ' + (y - 16).toFixed(2) + ' Td ' + pdfStr('No people match.') + ' Tj ET');
+    }
+
+    // Assemble objects
+    var objs = [];
+    function add(o) { objs.push(o); return objs.length; }
+    var catalog = add('');
+    var pagesObj = add('');
+    var f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    var f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    var kids = [];
+    pages.forEach(function (ops, pi) {
+      var head = [];
+      head.push('BT /F2 16 Tf 0.1 0.15 0.35 rg ' + M + ' ' + (PH - M - 14).toFixed(2) + ' Td ' + pdfStr(title) + ' Tj ET');
+      head.push('BT /F1 9 Tf 0.25 0.28 0.35 rg ' + M + ' ' + (PH - M - 30).toFixed(2) + ' Td ' + pdfStr(sub) + ' Tj ET');
+      var foot = 'Page ' + (pi + 1) + ' of ' + pages.length + '   |   ' + rows.length + (rows.length === 1 ? ' person' : ' people') + '   |   QCC Core';
+      head.push('BT /F1 8 Tf 0.35 0.38 0.45 rg ' + M + ' ' + (M - 2).toFixed(2) + ' Td ' + pdfStr(foot) + ' Tj ET');
+      var stream = head.concat(ops).join('\n');
+      var content = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
+      var pg = add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 ' + f1 + ' 0 R /F2 ' + f2 + ' 0 R >> >> /Contents ' + content + ' 0 R >>');
+      kids.push(pg + ' 0 R');
+    });
+    objs[catalog - 1] = '<< /Type /Catalog /Pages ' + pagesObj + ' 0 R >>';
+    objs[pagesObj - 1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
+    var out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
+    var offsets = [];
+    objs.forEach(function (o, i) {
+      offsets.push(out.length);
+      out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n';
+    });
+    var xref = out.length;
+    out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    offsets.forEach(function (off) { out += ('0000000000' + off).slice(-10) + ' 00000 n \n'; });
+    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root ' + catalog + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+    return out; // binary string, one char per byte
+  }
+
+  function latin1Bytes(s) {
+    var a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255;
+    return a;
+  }
+
+  function saveFile(blob, filename) {
+    // Phones and PCs: a normal download link. iPhone/iPad installed apps cannot download, so open the file in a new tab there.
+    var ua = navigator.userAgent || '';
+    var ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var standalone = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    var url = URL.createObjectURL(blob);
+    if (ios && standalone) {
+      var w = window.open(url, '_blank');
+      if (!w) { URL.revokeObjectURL(url); return false; }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      return true;
+    }
+    var a = document.createElement('a');
+    if (!('download' in a)) { URL.revokeObjectURL(url); return false; }
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+    return true;
+  }
+
+  function isTestPage() { return !!document.getElementById('test-app-bar') || SESSION_ENV === 'test'; }
+
+  function doExport(kind) {
+    setText('e-export', '');
+    setText('ok-export', '');
+    var rows = exportRows();
+    if (!state.users.length) { setText('e-export', 'The staff list is not loaded yet.'); return; }
+    if (!rows.length) { setText('e-export', 'No people match, so there is nothing to export.'); return; }
+    var base = (isTestPage() ? 'TEST_' : '') + 'QCC_Staff_List_' + exportDate();
+    try {
+      var ok, name;
+      if (kind === 'csv') {
+        name = base + '.csv';
+        ok = saveFile(new Blob([buildStaffCsv(rows)], { type: 'text/csv;charset=utf-8' }), name);
+      } else {
+        name = base + '.pdf';
+        var pdf = buildStaffPdf(rows, { scope: exportScopeText(rows), test: isTestPage() });
+        ok = saveFile(new Blob([latin1Bytes(pdf)], { type: 'application/pdf' }), name);
+      }
+      if (!ok) { setText('e-export', 'This browser cannot save files. Open QCC Core in Chrome and try again.'); return; }
+      setText('ok-export', 'Saved ' + name + ' (' + rows.length + (rows.length === 1 ? ' person' : ' people') + '). Check your Downloads.');
+    } catch (e) {
+      setText('e-export', 'Could not make the file. Try again.');
+    }
+  }
+
   /* ---------- users ---------- */
   var USER_FIELDS = { name: 'user-name', role: 'user-role', jobTitle: 'user-job-title', access: 'user-access', workplaces: 'user-workplaces', shared: 'user-shared', active: 'user-active' };
 
@@ -2630,6 +2925,7 @@ var CORE_APP = (function () {
   function renderUsersList() {
     var el = $('users-table');
     if (el) el.innerHTML = usersTable(applyUsersFilter(state.users));
+    renderExportPanel();
   }
 
   function selectedWorkplaces() {
@@ -3376,6 +3672,10 @@ var CORE_APP = (function () {
     if (act === 'open-outlets') { showScreen('outlets'); return; }
     if (act === 'open-kitchens') { showScreen('kitchens'); return; }
     if (act === 'user-new') { openUserForm(null); return; }
+    if (act === 'export-toggle') { state.exportOpen = !state.exportOpen; setText('e-export', ''); setText('ok-export', ''); renderExportPanel(); return; }
+    if (act === 'export-close') { state.exportOpen = false; renderExportPanel(); return; }
+    if (act === 'export-csv') { doExport('csv'); return; }
+    if (act === 'export-pdf') { doExport('pdf'); return; }
     if (act === 'user-edit') {
       var u = findBy(state.users, 'id', actEl.getAttribute('data-id'));
       if (u) openUserForm(u);
@@ -3410,8 +3710,8 @@ var CORE_APP = (function () {
     if (el.id === 'user-role') { onUserRoleChange(); return; }
     if (el.id === 'outlet-region') { renderOutletSupplied(el.value, ''); return; }
     if (el.getAttribute && el.getAttribute('data-wp') != null) { onWorkplaceTick(el); return; }
-    if (act === 'users-role') { state.usersFilter.role = el.value; renderUsersList(); return; }
-    if (act === 'users-status') { state.usersFilter.status = el.value; renderUsersList(); return; }
+    if (act === 'users-role') { state.usersFilter.role = el.value; setText('ok-export', ''); setText('e-export', ''); renderUsersList(); return; }
+    if (act === 'users-status') { state.usersFilter.status = el.value; setText('ok-export', ''); setText('e-export', ''); renderUsersList(); return; }
     if (act === 'roles-filter-role') { state.rolesFilter.role = el.value; renderRolesList(); return; }
     if (act === 'role-pick') { pickRole(el.getAttribute('data-id'), el.value); return; }
   }
@@ -3420,7 +3720,7 @@ var CORE_APP = (function () {
     var el = ev.target;
     if (!el || !el.getAttribute) return;
     var act = el.getAttribute('data-act');
-    if (act === 'users-q') { state.usersFilter.q = el.value; renderUsersList(); return; }
+    if (act === 'users-q') { state.usersFilter.q = el.value; setText('ok-export', ''); setText('e-export', ''); renderUsersList(); return; }
     if (act === 'roles-q') { state.rolesFilter.q = el.value; renderRolesList(); return; }
   }
 
