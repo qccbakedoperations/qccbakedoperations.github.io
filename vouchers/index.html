@@ -176,6 +176,14 @@ textarea { min-height: 160px; resize: vertical; line-height: 1.4; font-family: C
 .scan-guide i { position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; background: #ff3b30; opacity: .9; }
 .scan-hint { text-align: center; margin: 8px 0 0; font-weight: 700; color: var(--ink); }
 
+/* voucher list paging */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }
+.pager[hidden] { display: none; }
+.pager .btn { flex: 0 0 auto; width: auto; min-width: 104px; min-height: 44px; padding: 0 12px; font-size: 15px; margin: 0; }
+.pager .btn:disabled { opacity: 0.45; }
+.pager .pg-label { flex: 1 1 auto; text-align: center; font-size: 15px; font-weight: 600; white-space: nowrap; }
+#pager-top { scroll-margin-top: 8px; }
+
 </style>
 </head>
 <body>
@@ -1620,12 +1628,14 @@ var VCH_APP = (function () {
   }
 
   var searchTimer = null;
+  var PAGE_SIZE = 200; // vouchers per page: light enough for low-end phones
   function loadList() {
     if (!state.user || !state.user.canManage) return Promise.resolve();
     setText('e-list', '');
     busy('btn-refresh', true, 'Loading…');
     var mine = state.listSeq = (state.listSeq || 0) + 1;
-    return authApi('managerList', ({ search: $('in-search').value, status: $('sel-filter').value }))
+    // Ask for every voucher once; search, filter and paging then happen on the phone, across all vouchers.
+    return authApi('managerList', ({ search: '', status: 'all', all: true }))
       .then(function (res) {
         if (mine !== state.listSeq) return;
         if (sessionEnded(res)) return;
@@ -1636,15 +1646,95 @@ var VCH_APP = (function () {
       .then(function () { if (mine === state.listSeq) busy('btn-refresh', false); });
   }
 
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  // Same matching as the server's managerList: text anywhere in code, description, outlet, names, IDs or note,
+  // or the code with spaces and dashes ignored.
+  function filterVouchers(list, search, want) {
+    search = String(search == null ? '' : search).trim().toLowerCase();
+    var searchKey = VCH.codeKey(search);
+    return list.filter(function (v) {
+      if (want !== 'all' && v.status !== want) return false;
+      if (!search) return true;
+      var hay = (v.code + ' ' + (v.description || '') + ' ' + (v.usedOutlet || '') + ' ' + (v.usedBy || '') + ' ' + (v.usedById || '') + ' ' +
+        (v.sharedIdUsed || '') + ' ' + (v.managerName || '') + ' ' + (v.note || '')).toLowerCase();
+      return hay.indexOf(search) >= 0 || (!!searchKey && VCH.codeKey(v.code).indexOf(searchKey) >= 0);
+    });
+  }
+
+  function filteredList() {
+    var res = state.lastList;
+    if (!res) return [];
+    return filterVouchers(res.vouchers || [], $('in-search').value, $('sel-filter').value || 'all');
+  }
+
+  // Search or filter changed: back to page 1, no server call.
+  function applyFilter() {
+    state.page = 1;
+    state.openRow = '';
+    if (state.lastList) renderList(state.lastList);
+  }
+
+  function goPage(delta) {
+    state.page = (state.page || 1) + delta;
+    state.openRow = '';
+    if (state.lastList) renderList(state.lastList);
+    var target = $('pager-top');
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: 'start' });
+  }
+
+  function makePager(which) {
+    var box = el('div', 'pager');
+    box.id = 'pager-' + which;
+    var prev = el('button', 'btn ghost pg-prev', '\u2039 Previous');
+    prev.type = 'button';
+    prev.id = 'btn-prev-' + which;
+    var lab = el('span', 'pg-label');
+    lab.id = 'pg-label-' + which;
+    lab.setAttribute('aria-live', 'polite');
+    var next = el('button', 'btn ghost pg-next', 'Next \u203a');
+    next.type = 'button';
+    next.id = 'btn-next-' + which;
+    box.appendChild(prev); box.appendChild(lab); box.appendChild(next);
+    return box;
+  }
+
+  function updatePagers(from, to, total, pages) {
+    ['top', 'bottom'].forEach(function (w) {
+      var box = $('pager-' + w);
+      if (!box) return;
+      box.hidden = total === 0;
+      setText('pg-label-' + w, total ? fmtNum(from) + '\u2013' + fmtNum(to) + ' of ' + fmtNum(total) : '');
+      $('btn-prev-' + w).disabled = state.page <= 1;
+      $('btn-next-' + w).disabled = state.page >= pages;
+    });
+  }
+
   function renderList(res) {
     state.lastList = res;
+    var all = res.vouchers || [];
+    var list = filteredList();
+    var total = list.length;
+    var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (!(state.page >= 1)) state.page = 1;
+    if (state.page > pages) state.page = pages;
+    var start = (state.page - 1) * PAGE_SIZE;
+    var pageItems = list.slice(start, start + PAGE_SIZE);
     var c = res.counts || {};
+    var narrowed = total !== all.length;
     setText('m-counts', (c.all || 0) + ' vouchers: ' + (c.valid || 0) + ' not used, ' + (c.used || 0) + ' used, ' + (c.expired || 0) + ' expired' +
-      (c.cancelled ? ', ' + c.cancelled + ' cancelled' : '') + '. Showing ' + res.vouchers.length + (res.truncated ? ' of ' + res.total + ' (search to narrow)' : '') + '.');
+      (c.cancelled ? ', ' + c.cancelled + ' cancelled' : '') + '.' +
+      (narrowed ? ' ' + fmtNum(total) + ' match your search or filter.' : '') +
+      (res.truncated ? ' Only the newest ' + fmtNum(all.length) + ' of ' + fmtNum(res.total) + ' are loaded, so older vouchers cannot be shown yet.' : ''));
+    if (!$('pager-top')) $('m-list').parentNode.insertBefore(makePager('top'), $('m-list'));
+    if (!$('pager-bottom')) $('m-list').parentNode.appendChild(makePager('bottom'));
     var box = $('m-list');
     box.innerHTML = '';
-    res.vouchers.forEach(function (v) { box.appendChild(voucherRow(v)); });
-    if (!res.vouchers.length) box.appendChild(el('p', 'hint', 'No vouchers match.'));
+    var frag = document.createDocumentFragment();
+    pageItems.forEach(function (v) { frag.appendChild(voucherRow(v)); });
+    box.appendChild(frag);
+    if (!total) box.appendChild(el('p', 'hint', 'No vouchers match.'));
+    updatePagers(total ? start + 1 : 0, start + pageItems.length, total, pages);
   }
 
   function chipText(s) {
@@ -2037,10 +2127,16 @@ var VCH_APP = (function () {
     $('tab-add').addEventListener('click', function () { switchTab('add'); });
     $('tab-bulk').addEventListener('click', function () { switchTab('bulk'); });
     $('btn-refresh').addEventListener('click', loadList);
-    $('sel-filter').addEventListener('change', loadList);
+    $('sel-filter').addEventListener('change', applyFilter);
     $('in-search').addEventListener('input', function () {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(loadList, 300);
+      searchTimer = setTimeout(applyFilter, 300);
+    });
+    $('pane-list').addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== this && !(t.id && /^(btn-prev|btn-next)-/.test(t.id))) t = t.parentNode;
+      if (!t || t === this || t.disabled) return;
+      goPage(t.id.indexOf('btn-prev') === 0 ? -1 : 1);
     });
     $('m-list').addEventListener('click', onListClick);
     $('btn-add').addEventListener('click', doAdd);
