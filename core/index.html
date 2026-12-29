@@ -681,6 +681,7 @@ var QCC = (function () {
   var PIN_LENGTH = 6;
   var DEFAULT_PIN = '000000';
   var SESSION_HOURS = 12;
+  var REMEMBER_HOURS = 30 * 24;
   var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxQUw9BD_jSmG05yiZOvmHrknQkf_J4_GRNAdpzFObQS4Wnz46HPVMzefnl2mCnUVY/exec';
   var ACTIVE = 'Active';
   var LEFT = 'Left';
@@ -1908,7 +1909,7 @@ var QCC = (function () {
     var t = parseToken(token);
     if (!t || !secret) return { ok: false };
     var now = nowMs == null ? Date.now() : nowMs;
-    if (!(t.exp > now) || t.exp > now + (SESSION_HOURS + 1) * 3600 * 1000) return { ok: false };
+    if (!(t.exp > now) || t.exp > now + (REMEMBER_HOURS + 1) * 3600 * 1000) return { ok: false };
     if (tokenSig(secret, t.id, t.exp, t.nonce, deviceId, pinHashOf(t.id)) !== t.sig) return { ok: false };
     return { ok: true, id: t.id, expiresAt: t.exp };
   }
@@ -1967,8 +1968,16 @@ var QCC = (function () {
     return Number(m[3]) + ' ' + (months[Number(m[2]) - 1] || m[2]) + ' ' + m[1];
   }
 
-  var APP_VERSION = 8;
+  var APP_VERSION = 9;
   var RELEASE_NOTES = [
+    {
+      version: 9,
+      date: '2026-12-29',
+      notes: [
+        'Tick "Keep me logged in" on the QCC Apps login page to stay logged in for 30 days on your own phone.',
+        'Without the tick, the login still lasts 12 hours. Logging out ends the login either way.'
+      ]
+    },
     {
       version: 8,
       date: '2026-12-14',
@@ -2057,6 +2066,7 @@ var QCC = (function () {
     PIN_LENGTH: PIN_LENGTH,
     DEFAULT_PIN: DEFAULT_PIN,
     SESSION_HOURS: SESSION_HOURS,
+    REMEMBER_HOURS: REMEMBER_HOURS,
     isValidPin: isValidPin,
     pinHashFor: pinHashFor,
     checkNewPin: checkNewPin,
