@@ -82,6 +82,9 @@ button:disabled { opacity: .45; cursor: default; }
 .pin-dots[data-step="pin"], .pin-dots[data-step="new"], .pin-dots[data-step="new2"] { gap: 10px; }
 .login-who { text-align: center; font-weight: 800; margin: 4px 0 0; color: var(--header); }
 .login-who[hidden], #btn-login-back[hidden] { display: none !important; }
+.keep-login { display: flex; align-items: flex-start; gap: 10px; max-width: 360px; margin: 6px auto 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 15px; color: var(--ink); }
+.keep-login input { flex: 0 0 auto; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.keep-login .hint { display: block; margin-top: 2px; }
 .login-foot { display: flex; justify-content: center; margin-top: 12px; }
 .linkish { background: none; border: 0; color: var(--header); font-weight: 700; font-size: 14px; padding: 8px; cursor: pointer; text-decoration: underline; }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 360px; margin: 10px auto 0; }
@@ -127,6 +130,10 @@ button:disabled { opacity: .45; cursor: default; }
         </div>
         <p class="status" id="status-login" aria-live="polite"></p>
         <div class="etext login-err" id="e-login" role="alert"></div>
+        <label class="keep-login" id="keep-login-box" for="keep-login">
+          <input type="checkbox" id="keep-login" aria-describedby="keep-login-hint">
+          <span><strong>Keep me logged in</strong><span class="hint" id="keep-login-hint">For your own phone only. Stays logged in for 30 days.</span></span>
+        </label>
         <div class="keypad" id="pin-pad">
           <button type="button" data-act="pin" data-k="1">1</button>
           <button type="button" data-act="pin" data-k="2">2</button>
@@ -590,7 +597,12 @@ var HUB_APP = (function () {
       credentials: 'omit'
     }).then(readJson);
   }
-  function apiCheckLogin(id, pin) { return corePost({ action: 'checkLogin', id: id, pin: pin, deviceId: state.deviceId }); }
+  function apiCheckLogin(id, pin, remember) {
+    var body = { action: 'checkLogin', id: id, pin: pin, deviceId: state.deviceId };
+    if (remember === true) body.remember = true;
+    return corePost(body);
+  }
+  function resetKeepLogin() { var box = $('keep-login'); if (box) box.checked = false; }
   function apiChangePin(id, pin, newPin, newPin2) {
     return corePost({ action: 'changePin', id: id, pin: pin, newPin: newPin, newPin2: newPin2, deviceId: state.deviceId });
   }
@@ -651,6 +663,9 @@ var HUB_APP = (function () {
     if (who) { who.hidden = state.step === 'id'; who.textContent = state.step === 'id' ? '' : 'ID ' + state.loginId; }
     var back = $('btn-login-back');
     if (back) back.hidden = state.step === 'id';
+    var keep = $('keep-login-box');
+    // Picking a new PIN keeps its existing flow and gives the usual 12-hour login.
+    if (keep) keep.hidden = state.step === 'new' || state.step === 'new2';
   }
   function setStep(step, keepError) {
     state.step = step;
@@ -699,10 +714,12 @@ var HUB_APP = (function () {
     }
     if (!HUB.isValidPin(typed)) { state.pin = ''; renderPinDots(); setText('e-login', HUB.MESSAGES.shortPin); return; }
     state.loginPin = typed;
-    send(function () { return apiCheckLogin(state.loginId, typed); });
+    var box = $('keep-login');
+    var remember = !!(box && box.checked);
+    send(function () { return apiCheckLogin(state.loginId, typed, remember); }, remember);
   }
 
-  function send(call) {
+  function send(call, remember) {
     state.pin = '';
     renderPinDots();
     if (isLocked()) { setStep('id', true); setText('e-login', HUB.MESSAGES.locked); return; }
@@ -725,8 +742,12 @@ var HUB_APP = (function () {
       if (!Array.isArray(res.apps) || !HUB.isToken(res.token)) { setStep('id', true); setText('e-login', HUB.MESSAGES.outdated); return; }
       clearLock();
       var changed = !!res.pinChanged;
-      var s = HUB.makeSession(res, state.deviceId, Date.now(), CONFIG.sessionHours, VARIANT);
+      // 30 days only when asked for and issued by Core; an older Core still gives 12 hours.
+      var hours = CONFIG.sessionHours;
+      if (remember === true && !changed && res.sessionHours === 720 && Number(res.expiresAt) > 0) hours = 720;
+      var s = HUB.makeSession(res, state.deviceId, Date.now(), hours, VARIANT);
       setStep('id');
+      resetKeepLogin();
       saveSession(s);
       setBanner(changed ? 'info' : '', changed ? HUB.MESSAGES.pinSaved : '');
       showHome(true);
@@ -756,6 +777,7 @@ var HUB_APP = (function () {
 
   function showLogin(message) {
     state.busy = false;
+    resetKeepLogin();
     setStep('id', true);
     setText('status-login', '');
     setText('e-login', message || '');
